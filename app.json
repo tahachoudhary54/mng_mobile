@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "MngWell",
+    "slug": "mngwell",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/logo.jpg",
+      "resizeMode": "contain",
+      "backgroundColor": "#F8F9FC"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mngwell.app"
+    },
+    "android": {
+      "package": "com.mngwell.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MngWell accesses your photos so you can upload document images.",
+          "cameraPermission": "MngWell uses your camera so you can capture document photos."
+        }
+      ],
+      "expo-sharing"
+    ]
+  }
+}

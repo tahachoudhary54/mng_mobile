@@ -1,0 +1,50 @@
+export const ASSET_CATEGORIES = [
+  'All',
+  'Vehicles',
+  'Electronics',
+  'Property',
+  'Other',
+];
+
+export const MOCK_ASSETS = [
+  {
+    id: 'asset-1',
+    name: '2023 Honda Civic',
+    category: 'Vehicles',
+    purchaseDate: 'Mar 12, 2023',
+    warrantyStart: 'Mar 12, 2023',
+    warrantyEnd: 'Mar 12, 2026',
+    warrantyStatus: 'Active',
+    details: 'Sedan · Plate 7TRJ492',
+    relatedDocumentIds: ['doc-3'],
+    maintenanceSchedule: 'Every 6 months or 5,000 miles',
+    upcomingMaintenance: 'Jan 20, 2027 · Oil & Tire Rotation',
+  },
+  {
+    id: 'asset-2',
+    name: 'MacBook Pro 14-inch',
+    category: 'Electronics',
+    purchaseDate: 'Nov 20, 2023',
+    warrantyStart: 'Nov 20, 2023',
+    warrantyEnd: 'Nov 20, 2025',
+    warrantyStatus: 'Expired',
+    details: 'Apple M3 Pro · 16GB RAM',
+    relatedDocumentIds: ['doc-5'],
+    maintenanceSchedule: 'Annual battery & storage check',
+    upcomingMaintenance: 'None scheduled',
+  },
+  {
+    id: 'asset-3',
+    name: 'Oakwood Apartment Lease',
+    category: 'Property',
+    purchaseDate: 'Feb 01, 2025',
+    warrantyStart: null,
+    warrantyEnd: null,
+    warrantyStatus: 'N/A',
+    details: 'Unit 4B · Residential Lease',
+    relatedDocumentIds: [],
+    maintenanceSchedule: 'Annual HVAC filter & safety check',
+    upcomingMaintenance: 'Feb 01, 2027 · Lease Renewal',
+  },
+];
+

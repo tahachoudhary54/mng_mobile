@@ -1,0 +1,25 @@
+import React from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import DashboardScreen from '../screens/dashboard/DashboardScreen';
+import RenewalGuidanceScreen from '../screens/guidance/RenewalGuidanceScreen';
+import GuidanceDetailsScreen from '../screens/guidance/GuidanceDetailsScreen';
+import MyAssetsScreen from '../screens/assets/MyAssetsScreen';
+import AssetDetailsScreen from '../screens/assets/AssetDetailsScreen';
+
+const Stack = createNativeStackNavigator();
+
+export default function HomeNavigator() {
+  return (
+    <Stack.Navigator
+      initialRouteName="DashboardHome"
+      screenOptions={{ headerShown: false }}
+    >
+      <Stack.Screen name="DashboardHome" component={DashboardScreen} />
+      <Stack.Screen name="RenewalGuidance" component={RenewalGuidanceScreen} />
+      <Stack.Screen name="GuidanceDetails" component={GuidanceDetailsScreen} />
+      <Stack.Screen name="MyAssets" component={MyAssetsScreen} />
+      <Stack.Screen name="AssetDetails" component={AssetDetailsScreen} />
+    </Stack.Navigator>
+  );
+}
+

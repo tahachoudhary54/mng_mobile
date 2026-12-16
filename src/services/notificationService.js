@@ -1,0 +1,189 @@
+import { DOCUMENT_ENDPOINTS, NOTIFICATION_ENDPOINTS } from '../config/api';
+import { apiRequest } from './apiClient';
+import { fetchDocumentsAndFolders } from './documentsService';
+
+const ANNOUNCEMENT_TYPE_LABELS = {
+  general: 'Announcement',
+  maintenance: 'Maintenance',
+  platform_update: 'Platform Update',
+  subscription: 'Subscription',
+};
+
+function formatDateLabel(dateValue) {
+  if (!dateValue) return '';
+  const iso = String(dateValue).slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const dt = new Date(`${iso}T00:00:00Z`);
+    if (!Number.isNaN(dt.getTime())) {
+      return dt.toLocaleDateString('en-US', {
+        month: 'short',
+        day: '2-digit',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
+    }
+  }
+  const dt = new Date(dateValue);
+  if (Number.isNaN(dt.getTime())) return String(dateValue);
+  return dt.toLocaleDateString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+  });
+}
+
+function buildExpiryDescription(item) {
+  const daysLeft = Number(item.daysLeft);
+  const expiryLabel = formatDateLabel(item.expiryDate) || item.expiryDate;
+  if (daysLeft === 0) {
+    return `Expires today (${expiryLabel}). Review renewal steps if needed.`;
+  }
+  if (daysLeft === 1) {
+    return `Expires tomorrow (${expiryLabel}).`;
+  }
+  return `Expires in ${daysLeft} days (${expiryLabel}).`;
+}
+
+export function formatReminderSchedule(days) {
+  if (!Array.isArray(days) || days.length === 0) {
+    return 'No schedule selected';
+  }
+  const sorted = [...days].map(Number).filter(Number.isFinite).sort((a, b) => b - a);
+  if (sorted.length === 0) return 'No schedule selected';
+  return sorted.map((d) => `${d}d`).join(', ') + ' before expiry';
+}
+
+export function mapDocumentToReminder(doc) {
+  const days = Array.isArray(doc?.reminders?.days)
+    ? doc.reminders.days.map(Number).filter(Number.isFinite)
+    : [30, 7, 2];
+
+  const channels = {
+    email: Boolean(doc?.reminders?.email ?? true),
+    inApp: Boolean(doc?.reminders?.inApp ?? true),
+    whatsapp: Boolean(doc?.reminders?.whatsapp ?? false),
+  };
+
+  const anyChannelEnabled = channels.email || channels.inApp || channels.whatsapp;
+  let reminderStatus = doc.status || 'Active';
+  if (!anyChannelEnabled || days.length === 0) {
+    reminderStatus = 'Paused';
+  }
+
+  return {
+    id: doc.id,
+    documentId: doc.id,
+    documentName: doc.name || doc.title || 'Untitled Document',
+    expiryDate: doc.expiryDate || '',
+    expiryDateRaw: doc.expiryDateRaw || '',
+    confirmed: Boolean(doc.confirmed),
+    status: reminderStatus,
+    days,
+    schedule: formatReminderSchedule(days),
+    channels,
+    document: doc,
+  };
+}
+
+/**
+ * Fetch announcements and in-app expiry reminders from GET /api/notifications.
+ */
+export async function fetchNotifications(token) {
+  const data = await apiRequest(NOTIFICATION_ENDPOINTS.LIST, {
+    method: 'GET',
+    token,
+  });
+
+  const seenIds = new Set();
+  const items = [];
+
+  const expiryReminders = Array.isArray(data?.expiryReminders)
+    ? data.expiryReminders
+    : [];
+  for (const rem of expiryReminders) {
+    const id = `rem-${rem.id}-${rem.scheduledFor || rem.expiryDate}`;
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+
+    const sortKey = rem.scheduledFor || rem.expiryDate || '';
+    items.push({
+      id,
+      title: `${rem.title || 'Document'} Expiring`,
+      description: buildExpiryDescription(rem),
+      category: 'Reminders',
+      type: 'Expiry Reminder',
+      date: formatDateLabel(sortKey) || sortKey,
+      sortTime: Date.parse(sortKey) || 0,
+      documentId: String(rem.id),
+    });
+  }
+
+  const announcements = Array.isArray(data?.announcements)
+    ? data.announcements
+    : [];
+  for (const ann of announcements) {
+    const rawId = ann._id || ann.id;
+    const id = `ann-${rawId}`;
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+
+    const sortTime = Date.parse(ann.publishedAt || '') || 0;
+    items.push({
+      id,
+      title: ann.title || 'MngWell Update',
+      description: ann.message || '',
+      category: 'Updates',
+      type: ANNOUNCEMENT_TYPE_LABELS[ann.type] || 'Update',
+      date: formatDateLabel(ann.publishedAt) || '',
+      sortTime,
+      documentId: null,
+    });
+  }
+
+  items.sort((a, b) => b.sortTime - a.sortTime);
+  return items;
+}
+
+/**
+ * Fetch active documents with expiry dates and map them to reminder items.
+ */
+export async function fetchReminders(token) {
+  const { documents, planId } = await fetchDocumentsAndFolders(token);
+  const reminders = documents
+    .filter((doc) => doc.status !== 'Archived' && Boolean(doc.expiryDateRaw))
+    .sort((a, b) => String(a.expiryDateRaw).localeCompare(String(b.expiryDateRaw)))
+    .map(mapDocumentToReminder);
+
+  return {
+    reminders,
+    planId: planId || 'free',
+  };
+}
+
+/**
+ * Update per-document reminder schedule and delivery channels via PATCH /api/documents/:id/reminders.
+ */
+export async function updateDocumentReminders(
+  token,
+  documentId,
+  { days, email, inApp, whatsapp }
+) {
+  const data = await apiRequest(DOCUMENT_ENDPOINTS.REMINDERS(documentId), {
+    method: 'PATCH',
+    body: { days, email, inApp, whatsapp },
+    token,
+  });
+
+  return data?.document || null;
+}
+
+/**
+ * Trigger an immediate email reminder for a confirmed document via POST /api/documents/:id/send-reminder.
+ */
+export async function sendDocumentEmailReminder(token, documentId) {
+  return apiRequest(DOCUMENT_ENDPOINTS.SEND_REMINDER(documentId), {
+    method: 'POST',
+    token,
+  });
+}
+
