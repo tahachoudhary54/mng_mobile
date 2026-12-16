@@ -1,15 +1,26 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { AppCard, AppText, LoadingIndicator } from '../index';
+import { AppCard, AppText, LoadingIndicator, useReducedMotion } from '../index';
 import { OCR_STAGES } from '../../constants/mockOcrData';
 import { theme } from '../../theme';
 import DocumentPreview from './DocumentPreview';
 
 export default function OcrProcessingView({ file }) {
+  const reducedMotion = useReducedMotion();
   const scanAnim = useRef(new Animated.Value(0)).current;
   const [stageIndex, setStageIndex] = useState(0);
 
   useEffect(() => {
+    const interval = setInterval(() => {
+      setStageIndex((prev) =>
+        prev < OCR_STAGES.length - 1 ? prev + 1 : prev
+      );
+    }, 650);
+
+    if (reducedMotion) {
+      return () => clearInterval(interval);
+    }
+
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(scanAnim, {
@@ -28,17 +39,11 @@ export default function OcrProcessingView({ file }) {
     );
     loop.start();
 
-    const interval = setInterval(() => {
-      setStageIndex((prev) =>
-        prev < OCR_STAGES.length - 1 ? prev + 1 : prev
-      );
-    }, 650);
-
     return () => {
       loop.stop();
       clearInterval(interval);
     };
-  }, [scanAnim]);
+  }, [scanAnim, reducedMotion]);
 
   const translateY = scanAnim.interpolate({
     inputRange: [0, 1],

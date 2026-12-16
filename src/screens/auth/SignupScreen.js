@@ -1,11 +1,21 @@
-import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import React, { useRef, useState } from 'react';
 import {
-  AppCard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import {
   AppText,
   AppTextInput,
+  AuthHeader,
+  FadeSlideIn,
   PrimaryButton,
-  ScreenContainer,
 } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { theme } from '../../theme';
@@ -14,6 +24,13 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignupScreen({ navigation }) {
   const { signup } = useAuth();
+  const insets = useSafeAreaInsets();
+
+  const emailRef = useRef(null);
+  const phoneRef = useRef(null);
+  const passwordRef = useRef(null);
+  const confirmPasswordRef = useRef(null);
+
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -103,196 +120,248 @@ export default function SignupScreen({ navigation }) {
   };
 
   return (
-    <ScreenContainer scrollable>
-      <View style={styles.header}>
-        <Image
-          source={require('../../../assets/logo.jpg')}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-        <AppText size="xl" weight="bold" color="navy">
-          MngWell
-        </AppText>
-      </View>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <StatusBar style="dark" backgroundColor={theme.colors.background} />
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom, 20) + 16 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <AuthHeader />
 
-      <AppCard style={styles.card}>
-        <AppText size="xl" weight="bold" color="primary" style={styles.title}>
-          Create account
-        </AppText>
-        <AppText size="sm" color="secondary" style={styles.subtitle}>
-          Get started with MngWell in a few steps.
-        </AppText>
+          <FadeSlideIn duration={240} offset={8}>
+            <View style={styles.introBlock}>
+              <AppText size="xxl" weight="bold" color="navy" style={styles.title}>
+                Create your account
+              </AppText>
+              <AppText size="md" color="secondary" style={styles.subtitle}>
+                Start organizing what matters.
+              </AppText>
+            </View>
 
-        {apiError ? (
-          <View style={styles.errorBanner}>
-            <AppText size="xs" color="error">
-              {apiError}
-            </AppText>
-          </View>
-        ) : null}
+            {apiError ? (
+              <View style={styles.errorBanner}>
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={18}
+                  color={theme.colors.error}
+                  style={styles.errorIcon}
+                />
+                <AppText size="xs" color="error" style={styles.errorText}>
+                  {apiError}
+                </AppText>
+              </View>
+            ) : null}
 
-        <AppTextInput
-          label="Full Name"
-          value={fullName}
-          onChangeText={(text) => {
-            setFullName(text);
-            clearError('fullName');
-          }}
-          placeholder="John Doe"
-          autoComplete="name"
-          error={errors.fullName}
-        />
+            <AppTextInput
+              label="Full Name"
+              value={fullName}
+              onChangeText={(text) => {
+                setFullName(text);
+                clearError('fullName');
+              }}
+              placeholder="John Doe"
+              autoComplete="name"
+              returnKeyType="next"
+              onSubmitEditing={() => emailRef.current?.focus()}
+              editable={!submitting}
+              error={errors.fullName}
+            />
 
-        <AppTextInput
-          label="Email"
-          value={email}
-          onChangeText={(text) => {
-            setEmail(text);
-            clearError('email');
-          }}
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-          error={errors.email}
-        />
+            <AppTextInput
+              ref={emailRef}
+              label="Email"
+              value={email}
+              onChangeText={(text) => {
+                setEmail(text);
+                clearError('email');
+              }}
+              placeholder="you@example.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              returnKeyType="next"
+              onSubmitEditing={() => phoneRef.current?.focus()}
+              editable={!submitting}
+              error={errors.email}
+            />
 
-        <AppTextInput
-          label="Phone Number"
-          value={phone}
-          onChangeText={(text) => {
-            setPhone(text);
-            clearError('phone');
-          }}
-          placeholder="+1 234 567 8900"
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          error={errors.phone}
-        />
+            <AppTextInput
+              ref={phoneRef}
+              label="Phone Number"
+              value={phone}
+              onChangeText={(text) => {
+                setPhone(text);
+                clearError('phone');
+              }}
+              placeholder="+1 234 567 8900"
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+              editable={!submitting}
+              error={errors.phone}
+            />
 
-        <AppTextInput
-          label="Password"
-          value={password}
-          onChangeText={(text) => {
-            setPassword(text);
-            clearError('password');
-          }}
-          placeholder="Create a password"
-          secureTextEntry
-          error={errors.password}
-        />
+            <AppTextInput
+              ref={passwordRef}
+              label="Password"
+              value={password}
+              onChangeText={(text) => {
+                setPassword(text);
+                clearError('password');
+              }}
+              placeholder="Create a password"
+              secureTextEntry
+              returnKeyType="next"
+              onSubmitEditing={() => confirmPasswordRef.current?.focus()}
+              editable={!submitting}
+              error={errors.password}
+            />
 
-        <AppTextInput
-          label="Confirm Password"
-          value={confirmPassword}
-          onChangeText={(text) => {
-            setConfirmPassword(text);
-            clearError('confirmPassword');
-          }}
-          placeholder="Re-enter your password"
-          secureTextEntry
-          error={errors.confirmPassword}
-        />
+            <AppTextInput
+              ref={confirmPasswordRef}
+              label="Confirm Password"
+              value={confirmPassword}
+              onChangeText={(text) => {
+                setConfirmPassword(text);
+                clearError('confirmPassword');
+              }}
+              placeholder="Re-enter your password"
+              secureTextEntry
+              returnKeyType="done"
+              onSubmitEditing={handleSignup}
+              editable={!submitting}
+              error={errors.confirmPassword}
+            />
 
-        <View style={styles.termsWrapper}>
-          <Pressable
-            onPress={() => {
-              setAcceptedTerms((prev) => !prev);
-              clearError('terms');
-            }}
-            style={styles.termsRow}
-            hitSlop={8}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: acceptedTerms }}
-          >
-            <View style={[styles.checkbox, acceptedTerms && styles.checkboxChecked]}>
-              {acceptedTerms ? (
-                <AppText size="xs" weight="bold" color="inverse">
-                  ✓
+            <View style={styles.termsWrapper}>
+              <Pressable
+                onPress={() => {
+                  setAcceptedTerms((prev) => !prev);
+                  clearError('terms');
+                }}
+                style={styles.termsRow}
+                hitSlop={8}
+                disabled={submitting}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: acceptedTerms }}
+              >
+                <View style={[styles.checkbox, acceptedTerms && styles.checkboxChecked]}>
+                  {acceptedTerms ? (
+                    <Ionicons name="checkmark" size={13} color={theme.colors.white} />
+                  ) : null}
+                </View>
+                <AppText size="sm" color="secondary" style={styles.termsText}>
+                  I agree to the{' '}
+                  <AppText size="sm" weight="semibold" color="brand">
+                    Terms &amp; Conditions
+                  </AppText>
+                </AppText>
+              </Pressable>
+              {errors.terms ? (
+                <AppText size="xs" color="error" style={styles.termsError}>
+                  {errors.terms}
                 </AppText>
               ) : null}
             </View>
-            <AppText size="sm" color="secondary" style={styles.termsText}>
-              I agree to the{' '}
-              <AppText size="sm" weight="medium" color="brand">
-                Terms & Conditions
+
+            <PrimaryButton
+              title="Create Account"
+              onPress={handleSignup}
+              loading={submitting}
+              disabled={submitting}
+            />
+
+            <View style={styles.footer}>
+              <AppText size="sm" color="secondary">
+                Already have an account?{' '}
               </AppText>
-            </AppText>
-          </Pressable>
-          {errors.terms ? (
-            <AppText size="xs" color="error" style={styles.termsError}>
-              {errors.terms}
-            </AppText>
-          ) : null}
-        </View>
-
-        <PrimaryButton
-          title="Create Account"
-          onPress={handleSignup}
-          loading={submitting}
-          disabled={submitting}
-        />
-      </AppCard>
-
-      <View style={styles.footer}>
-        <AppText size="sm" color="secondary">
-          Already have an account?{' '}
-        </AppText>
-        <Pressable onPress={() => navigation.navigate('Login')} hitSlop={8}>
-          <AppText size="sm" weight="semibold" color="brand">
-            Login
-          </AppText>
-        </Pressable>
-      </View>
-    </ScreenContainer>
+              <Pressable
+                onPress={() => navigation.navigate('Login')}
+                hitSlop={10}
+                disabled={submitting}
+              >
+                <AppText size="sm" weight="semibold" color="brand">
+                  Login
+                </AppText>
+              </Pressable>
+            </View>
+          </FadeSlideIn>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    alignItems: 'center',
-    marginTop: theme.spacing.md,
-    marginBottom: theme.spacing.lg,
+  safeArea: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
   },
-  logo: {
-    width: 56,
-    height: 56,
-    marginBottom: theme.spacing.xs,
+  keyboardView: {
+    flex: 1,
   },
-  card: {
-    padding: theme.spacing.lg,
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+  },
+  introBlock: {
+    marginBottom: 22,
   },
   title: {
-    marginBottom: theme.spacing.xs,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.4,
+    marginBottom: 6,
   },
   subtitle: {
-    marginBottom: theme.spacing.lg,
+    fontSize: 15,
+    lineHeight: 22,
   },
   errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: theme.colors.errorLight,
     borderWidth: 1,
     borderColor: '#FECACA',
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.sm + 2,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     marginBottom: theme.spacing.md,
   },
+  errorIcon: {
+    marginRight: 8,
+  },
+  errorText: {
+    flex: 1,
+  },
   termsWrapper: {
-    marginBottom: theme.spacing.lg,
+    marginTop: 4,
+    marginBottom: 22,
   },
   termsRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   checkbox: {
-    width: 18,
-    height: 18,
-    borderRadius: theme.borderRadius.sm,
-    borderWidth: theme.layout.borderWidth,
-    borderColor: theme.colors.border,
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.25,
+    borderColor: '#CBD5E1',
     backgroundColor: theme.colors.white,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: theme.spacing.sm,
+    marginRight: 10,
   },
   checkboxChecked: {
     backgroundColor: theme.colors.primaryBlue,
@@ -302,14 +371,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   termsError: {
-    marginTop: theme.spacing.xs,
+    marginTop: 6,
   },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: theme.spacing.lg,
-    marginBottom: theme.spacing.lg,
+    paddingTop: 24,
   },
 });
-

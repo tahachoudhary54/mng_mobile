@@ -18,6 +18,44 @@ export const ONBOARDING_STEPS = [
   },
 ];
 
+export const QUICK_ACCESS_ITEMS = [
+  {
+    id: 'my-documents',
+    title: 'My Documents',
+    subtitle: 'Organized records',
+    icon: 'folder-outline',
+    targetTab: 'Documents',
+  },
+  {
+    id: 'smart-helper',
+    title: 'Smart Helper',
+    subtitle: 'AI record answers',
+    icon: 'sparkles-outline',
+    targetTab: 'Smart Helper',
+  },
+  {
+    id: 'notifications',
+    title: 'Reminders',
+    subtitle: 'Alerts & deadlines',
+    icon: 'notifications-outline',
+    targetTab: 'Notifications',
+  },
+  {
+    id: 'renewal-guidance',
+    title: 'Renewal Guidance',
+    subtitle: 'Step-by-step guides',
+    icon: 'compass-outline',
+    targetTab: 'RenewalGuidance',
+  },
+  {
+    id: 'my-assets',
+    title: 'My Assets',
+    subtitle: 'Warranties & items',
+    icon: 'cube-outline',
+    targetTab: 'MyAssets',
+  },
+];
+
 export const EXPLORE_MODULES = [
   {
     id: 'my-documents',

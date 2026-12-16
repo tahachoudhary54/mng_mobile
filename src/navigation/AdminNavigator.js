@@ -42,7 +42,7 @@ function AdminOverviewNavigator() {
   return (
     <OverviewStack.Navigator
       initialRouteName="AdminHome"
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: 240 }}
     >
       <OverviewStack.Screen name="AdminHome" component={AdminHomeScreen} />
       <OverviewStack.Screen name="AdminUsers" component={AdminUsersScreen} />

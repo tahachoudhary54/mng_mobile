@@ -9,6 +9,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -18,6 +19,7 @@ import AssistantMessageBubble from '../../components/assistant/AssistantMessageB
 import AssistantTypingIndicator from '../../components/assistant/AssistantTypingIndicator';
 import SuggestedQuestions from '../../components/assistant/SuggestedQuestions';
 import ChatInput from '../../components/assistant/ChatInput';
+import WellAiSymbol from '../../components/assistant/WellAiSymbol';
 import { useAuth } from '../../context/AuthContext';
 import { askAssistant } from '../../services/assistantService';
 import {
@@ -50,6 +52,8 @@ function formatSessionTime(seconds) {
 
 export default function SmartHelperScreen({ navigation }) {
   const { token, user, logout } = useAuth();
+  const { width } = useWindowDimensions();
+  const isWideWorkspace = width >= 900;
   const [conversationState, dispatchConversation] = useReducer(
     conversationSessionReducer,
     EMPTY_CONVERSATION_STATE
@@ -427,40 +431,45 @@ export default function SmartHelperScreen({ navigation }) {
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <KeyboardAvoidingView
         style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         {/* Header */}
         <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            <View style={styles.titleRow}>
-              <AppText size="lg" weight="bold" color="navy">
-                Smart Helper
+          <View style={styles.headerBrandRow}>
+            <WellAiSymbol size={40} />
+            <View style={styles.headerLeft}>
+              <View style={styles.titleRow}>
+                <AppText size="lg" weight="bold" color="navy">
+                  MngWell AI
+                </AppText>
+                <View style={styles.statusDot} />
+              </View>
+              <AppText size="xs" color="secondary">
+                Powered by MngWell
               </AppText>
-              <View style={styles.statusDot} />
             </View>
-            <AppText size="xs" color="secondary">
-              Your personal assistant for important records.
-            </AppText>
           </View>
 
           <View style={styles.headerActions}>
-            <Pressable
-              onPress={() => setConversationHistoryOpen(true)}
-              style={styles.historyButton}
-              accessibilityRole="button"
-              accessibilityLabel={`Conversation history, ${archivedConversations.length} archived`}
-              disabled={isThinking}
-            >
-              <Ionicons name="time-outline" size={17} color={theme.colors.deepNavy} />
-              <AppText size="xs" weight="semibold" color="navy">History</AppText>
-              {archivedConversations.length > 0 ? (
-                <View style={styles.historyCount}>
-                  <AppText size="xs" weight="bold" color="brand">
-                    {archivedConversations.length}
-                  </AppText>
-                </View>
-              ) : null}
-            </Pressable>
+            {!isWideWorkspace ? (
+              <Pressable
+                onPress={() => setConversationHistoryOpen(true)}
+                style={styles.historyButton}
+                accessibilityRole="button"
+                accessibilityLabel={`Conversation history, ${archivedConversations.length} archived`}
+                disabled={isThinking}
+              >
+                <Ionicons name="time-outline" size={17} color={theme.colors.deepNavy} />
+                <AppText size="xs" weight="semibold" color="navy">History</AppText>
+                {archivedConversations.length > 0 ? (
+                  <View style={styles.historyCount}>
+                    <AppText size="xs" weight="bold" color="brand">
+                      {archivedConversations.length}
+                    </AppText>
+                  </View>
+                ) : null}
+              </Pressable>
+            ) : null}
             <Pressable
               onPress={handleNewConversation}
               style={[styles.newChatButton, isThinking && styles.disabledButton]}
@@ -478,15 +487,15 @@ export default function SmartHelperScreen({ navigation }) {
             <View style={styles.sessionStatusText}>
               <Ionicons
                 name={remainingSessionSeconds > 0 ? 'shield-checkmark-outline' : 'lock-closed-outline'}
-                size={16}
-                color={remainingSessionSeconds > 0 ? '#027A48' : theme.colors.primaryBlue}
+                size={13}
+                color={remainingSessionSeconds > 0 ? '#027A48' : theme.colors.secondaryText}
               />
-              <AppText size="xs" color={remainingSessionSeconds > 0 ? '#027A48' : 'secondary'}>
+              <AppText size="xs" color={remainingSessionSeconds > 0 ? '#027A48' : 'secondary'} numberOfLines={1}>
                 {remainingSessionSeconds > 0
                   ? `Document access unlocked · ${formatSessionTime(remainingSessionSeconds)} remaining`
                   : securityStatus?.hasSecurityPassword
-                    ? `Document access locks after ${Math.max(1, Math.round(Number(securityStatus?.aiSessionDurationSeconds || 300) / 60))} min`
-                    : 'Set a security password to unlock document answers'}
+                    ? `Document access protected · Locks after ${Math.max(1, Math.round(Number(securityStatus?.aiSessionDurationSeconds || 300) / 60))} min`
+                    : 'Set security password for document access'}
               </AppText>
             </View>
             <Pressable
@@ -494,53 +503,98 @@ export default function SmartHelperScreen({ navigation }) {
                 setSessionError('');
                 setSessionSettingsOpen(true);
               }}
-              style={styles.sessionSettingsButton}
+              hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel="AI session settings"
+              accessibilityLabel="Manage AI session"
             >
-              <Ionicons name="settings-outline" size={17} color={theme.colors.primaryBlue} />
-              <AppText size="xs" weight="semibold" color="brand">Session</AppText>
+              <AppText size="xs" weight="semibold" color="brand">Manage</AppText>
             </Pressable>
           </View>
         ) : null}
 
-        {/* Conversation Area */}
-        <FlatList
-          ref={listRef}
-          data={messages}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          onContentSizeChange={() => {
-            if (messages.length > 0) {
-              listRef.current?.scrollToEnd({ animated: true });
-            }
-          }}
-          ListEmptyComponent={
-            <SuggestedQuestions onSelect={(q) => sendMessage(q)} />
-          }
-          ListFooterComponent={isThinking ? <AssistantTypingIndicator /> : null}
-          renderItem={({ item }) =>
-            item.sender === 'user' ? (
-              <UserMessageBubble text={item.text} />
-            ) : (
-              <AssistantMessageBubble
-                message={item}
-                onPressSource={handlePressSource}
-                onPressAction={handlePressAction}
-                onPressFollowUp={(q) => sendMessage(q)}
-                onRetry={(retryText, retryId) => sendMessage(retryText, retryId)}
-              />
-            )
-          }
-        />
+        {/* Workspace Body (Desktop Sidebar + Chat) */}
+        <View style={[styles.workspaceBody, isWideWorkspace && styles.workspaceBodyWide]}>
+          {isWideWorkspace ? (
+            <View style={styles.sidebar}>
+              <Pressable
+                onPress={handleNewConversation}
+                disabled={isThinking}
+                style={styles.sidebarNewBtn}
+              >
+                <Ionicons name="add" size={16} color={theme.colors.white} />
+                <AppText size="xs" weight="semibold" color="inverse">
+                  New Chat
+                </AppText>
+              </Pressable>
 
-        {/* Fixed Chat Input */}
-        <ChatInput
-          value={inputText}
-          onChangeText={setInputText}
-          onSend={() => sendMessage(inputText)}
-          disabled={isThinking}
-        />
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {activeConversation ? (
+                  <View style={[styles.sidebarItem, styles.sidebarItemActive]}>
+                    <AppText size="xs" weight="bold" color="brand" numberOfLines={1}>
+                      {activeConversation.title}
+                    </AppText>
+                    <AppText size="xs" color="secondary">
+                      Active · {activeConversation.messages.length} msgs
+                    </AppText>
+                  </View>
+                ) : null}
+
+                {archivedConversations.map((conv) => (
+                  <Pressable
+                    key={conv.id}
+                    onPress={() => handleReopenConversation(conv.id)}
+                    style={styles.sidebarItem}
+                  >
+                    <AppText size="xs" weight="semibold" color="navy" numberOfLines={1}>
+                      {conv.title}
+                    </AppText>
+                    <AppText size="xs" color="muted" numberOfLines={1}>
+                      {formatConversationDate(conv.updatedAt)}
+                    </AppText>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+
+          <View style={[styles.chatColumn, isWideWorkspace && styles.chatColumnWide]}>
+            <FlatList
+              ref={listRef}
+              data={messages}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={styles.listContent}
+              onContentSizeChange={() => {
+                if (messages.length > 0) {
+                  listRef.current?.scrollToEnd({ animated: true });
+                }
+              }}
+              ListEmptyComponent={
+                <SuggestedQuestions onSelect={(q) => sendMessage(q)} />
+              }
+              ListFooterComponent={isThinking ? <AssistantTypingIndicator /> : null}
+              renderItem={({ item }) =>
+                item.sender === 'user' ? (
+                  <UserMessageBubble text={item.text} />
+                ) : (
+                  <AssistantMessageBubble
+                    message={item}
+                    onPressSource={handlePressSource}
+                    onPressAction={handlePressAction}
+                    onPressFollowUp={(q) => sendMessage(q)}
+                    onRetry={(retryText, retryId) => sendMessage(retryText, retryId)}
+                  />
+                )
+              }
+            />
+
+            <ChatInput
+              value={inputText}
+              onChangeText={setInputText}
+              onSend={() => sendMessage(inputText)}
+              disabled={isThinking}
+            />
+          </View>
+        </View>
       </KeyboardAvoidingView>
 
       <Modal
@@ -885,9 +939,54 @@ const styles = StyleSheet.create({
     borderBottomWidth: theme.layout.borderWidth,
     borderBottomColor: theme.colors.border,
   },
+  headerBrandRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginRight: theme.spacing.sm,
+  },
   headerLeft: {
     flex: 1,
-    marginRight: theme.spacing.sm,
+  },
+  workspaceBody: {
+    flex: 1,
+  },
+  workspaceBodyWide: {
+    flexDirection: 'row',
+  },
+  sidebar: {
+    width: 260,
+    backgroundColor: theme.colors.white,
+    borderRightWidth: 1,
+    borderRightColor: theme.colors.border,
+    padding: 12,
+  },
+  sidebarNewBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: theme.colors.primaryBlue,
+    marginBottom: 12,
+  },
+  sidebarItem: {
+    padding: 10,
+    borderRadius: 10,
+    marginBottom: 6,
+  },
+  sidebarItemActive: {
+    backgroundColor: theme.colors.lightBlue,
+  },
+  chatColumn: {
+    flex: 1,
+  },
+  chatColumnWide: {
+    maxWidth: 780,
+    alignSelf: 'center',
+    width: '100%',
   },
   titleRow: {
     flexDirection: 'row',
@@ -915,10 +1014,10 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   sessionStatusBar: {
-    minHeight: 42,
+    minHeight: 32,
     paddingHorizontal: theme.layout.screenPadding,
-    paddingVertical: theme.spacing.xs,
-    backgroundColor: theme.colors.white,
+    paddingVertical: 5,
+    backgroundColor: theme.colors.background,
     borderBottomWidth: theme.layout.borderWidth,
     borderBottomColor: theme.colors.border,
     flexDirection: 'row',
@@ -930,16 +1029,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.xs,
-  },
-  sessionSettingsButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 6,
-    borderRadius: theme.borderRadius.full,
-    backgroundColor: theme.colors.lightBlue,
+    gap: 6,
   },
   historyButton: {
     height: 38,

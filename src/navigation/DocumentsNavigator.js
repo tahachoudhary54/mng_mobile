@@ -14,7 +14,7 @@ export default function DocumentsNavigator() {
   return (
     <Stack.Navigator
       initialRouteName="DocumentsList"
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: 240 }}
     >
       <Stack.Screen name="DocumentsList" component={DocumentsScreen} />
       <Stack.Screen name="Folders" component={FoldersScreen} />

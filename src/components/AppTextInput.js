@@ -1,19 +1,26 @@
-import React, { useState } from 'react';
+import React, { forwardRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { theme } from '../theme';
 import AppText from './AppText';
 
-export default function AppTextInput({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  error,
-  secureTextEntry = false,
-  containerStyle,
-  inputStyle,
-  ...props
-}) {
+const AppTextInput = forwardRef(function AppTextInput(
+  {
+    label,
+    value,
+    onChangeText,
+    placeholder,
+    error,
+    secureTextEntry = false,
+    editable = true,
+    containerStyle,
+    inputStyle,
+    onFocus,
+    onBlur,
+    ...props
+  },
+  ref
+) {
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
@@ -22,7 +29,7 @@ export default function AppTextInput({
   return (
     <View style={[styles.container, containerStyle]}>
       {label ? (
-        <AppText size="sm" weight="medium" color="primary" style={styles.label}>
+        <AppText size="sm" weight="semibold" color="primary" style={styles.label}>
           {label}
         </AppText>
       ) : null}
@@ -33,19 +40,29 @@ export default function AppTextInput({
           props.multiline && styles.multilineWrapper,
           isFocused && styles.focused,
           error && styles.errorBorder,
+          !editable && styles.disabledWrapper,
         ]}
       >
         <TextInput
+          ref={ref}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor={theme.colors.mutedText}
           secureTextEntry={shouldHideText}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          editable={editable}
+          onFocus={(e) => {
+            setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            onBlur?.(e);
+          }}
           style={[
             styles.input,
             props.multiline && styles.multilineInput,
+            !editable && styles.disabledInput,
             inputStyle,
           ]}
           autoCapitalize={secureTextEntry ? 'none' : props.autoCapitalize}
@@ -56,13 +73,15 @@ export default function AppTextInput({
           <Pressable
             onPress={() => setIsPasswordVisible((prev) => !prev)}
             style={styles.toggleButton}
-            hitSlop={8}
+            hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
           >
-            <AppText size="xs" weight="semibold" color="brand">
-              {isPasswordVisible ? 'Hide' : 'Show'}
-            </AppText>
+            <Ionicons
+              name={isPasswordVisible ? 'eye-off-outline' : 'eye-outline'}
+              size={20}
+              color={isPasswordVisible ? theme.colors.primaryBlue : theme.colors.secondaryText}
+            />
           </Pressable>
         ) : null}
       </View>
@@ -74,36 +93,50 @@ export default function AppTextInput({
       ) : null}
     </View>
   );
-}
+});
+
+export default AppTextInput;
 
 const styles = StyleSheet.create({
   container: {
     marginBottom: theme.spacing.md,
   },
   label: {
-    marginBottom: theme.spacing.xs,
+    marginBottom: 6,
+    fontSize: 13,
+    lineHeight: 18,
+    color: theme.colors.primaryText,
   },
   inputWrapper: {
-    height: theme.layout.inputHeight,
+    height: 50,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.white,
-    borderWidth: theme.layout.borderWidth,
+    borderWidth: 1,
     borderColor: theme.colors.border,
-    borderRadius: theme.borderRadius.md,
-    paddingHorizontal: theme.spacing.md,
+    borderRadius: 12,
+    paddingHorizontal: 14,
   },
   focused: {
     borderColor: theme.colors.primaryBlue,
+    borderWidth: 1.5,
   },
   errorBorder: {
     borderColor: theme.colors.error,
+    backgroundColor: theme.colors.errorLight,
+  },
+  disabledWrapper: {
+    backgroundColor: '#F1F5F9',
+    borderColor: theme.colors.border,
   },
   input: {
     flex: 1,
     fontSize: theme.typography.fontSize.md,
     color: theme.colors.primaryText,
     paddingVertical: 0,
+  },
+  disabledInput: {
+    color: theme.colors.secondaryText,
   },
   multilineWrapper: {
     height: undefined,
@@ -117,9 +150,11 @@ const styles = StyleSheet.create({
   },
   toggleButton: {
     marginLeft: theme.spacing.sm,
+    padding: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   errorText: {
-    marginTop: theme.spacing.xs,
+    marginTop: 5,
   },
 });
-

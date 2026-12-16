@@ -16,7 +16,7 @@ export default function ProfileNavigator() {
   return (
     <Stack.Navigator
       initialRouteName="ProfileMain"
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: 240 }}
     >
       <Stack.Screen name="ProfileMain" component={ProfileScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />

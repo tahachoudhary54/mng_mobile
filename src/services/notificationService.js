@@ -106,12 +106,22 @@ export async function fetchNotifications(token) {
     seenIds.add(id);
 
     const sortKey = rem.scheduledFor || rem.expiryDate || '';
+    const daysLeft = Number(rem.daysLeft);
+    const priority =
+      Number.isFinite(daysLeft) && daysLeft <= 2
+        ? 'urgent'
+        : Number.isFinite(daysLeft) && daysLeft <= 7
+          ? 'soon'
+          : 'normal';
+
     items.push({
       id,
       title: `${rem.title || 'Document'} Expiring`,
       description: buildExpiryDescription(rem),
       category: 'Reminders',
       type: 'Expiry Reminder',
+      priority,
+      daysLeft: Number.isFinite(daysLeft) ? daysLeft : null,
       date: formatDateLabel(sortKey) || sortKey,
       sortTime: Date.parse(sortKey) || 0,
       documentId: String(rem.id),

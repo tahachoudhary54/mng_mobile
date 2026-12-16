@@ -1,8 +1,9 @@
 import React from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
-import { AppCard, AppText, SecondaryButton } from '../index';
+import { AppCard, AppText, FadeSlideIn, SecondaryButton } from '../index';
 import Markdown, { MarkdownIt } from 'react-native-markdown-display';
 import { theme } from '../../theme';
+import WellAiSymbol from './WellAiSymbol';
 import SourceReferenceCard from './SourceReferenceCard';
 
 const markdownParser = MarkdownIt({ typographer: false, linkify: true });
@@ -26,16 +27,28 @@ export default function AssistantMessageBubble({
   const hasSources = sources.length > 0;
 
   return (
-    <View style={styles.row}>
-      <AppCard style={[styles.bubble, message.isError && styles.errorBubble]}>
-        <AppText
-          size="xs"
-          weight="semibold"
-          color="brand"
-          style={[styles.sender, message.isError && styles.errorSender]}
-        >
-          {message.isError ? 'Smart Helper • Error' : 'Smart Helper'}
-        </AppText>
+    <FadeSlideIn duration={240} offset={8} style={styles.row}>
+      <View style={[styles.bubble, message.isError && styles.errorBubble]}>
+        <View style={styles.headerRow}>
+          <View style={styles.senderRow}>
+            <WellAiSymbol size={26} />
+            <AppText
+              size="xs"
+              weight="bold"
+              color="navy"
+              style={message.isError && styles.errorSender}
+            >
+              {message.isError ? 'MngWell AI · Error' : 'MngWell AI'}
+            </AppText>
+          </View>
+          {!message.isError ? (
+            <View style={styles.contextPill}>
+              <AppText size="xs" weight="medium" color={hasSources || message.sourceRef ? 'brand' : 'secondary'}>
+                {hasSources || message.sourceRef ? 'From your records' : 'General guidance'}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
 
         <Markdown
           markdownit={markdownParser}
@@ -106,8 +119,8 @@ export default function AssistantMessageBubble({
             ))}
           </View>
         ) : null}
-      </AppCard>
-    </View>
+      </View>
+    </FadeSlideIn>
   );
 }
 
@@ -120,13 +133,34 @@ const styles = StyleSheet.create({
   bubble: {
     width: '100%',
     maxWidth: '100%',
-    padding: theme.spacing.md,
+    backgroundColor: theme.colors.white,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: 14,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+    gap: 8,
+  },
+  senderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  contextPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    backgroundColor: theme.colors.background,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
   errorBubble: {
     borderColor: theme.colors.error,
-  },
-  sender: {
-    marginBottom: theme.spacing.xs,
   },
   errorSender: {
     color: theme.colors.error,

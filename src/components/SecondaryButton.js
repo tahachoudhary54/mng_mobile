@@ -45,20 +45,19 @@ export default function SecondaryButton({
 
 const styles = StyleSheet.create({
   button: {
-    height: theme.layout.buttonHeight,
+    height: 52,
     backgroundColor: theme.colors.white,
-    borderWidth: theme.layout.borderWidth,
+    borderWidth: 1,
     borderColor: theme.colors.border,
-    borderRadius: theme.borderRadius.md,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: theme.spacing.lg,
-    ...theme.shadows.subtle,
   },
   pressed: {
     backgroundColor: theme.colors.lightBlue,
     borderColor: theme.colors.primaryBlue,
-    transform: [{ scale: 0.99 }],
+    transform: [{ scale: 0.985 }],
   },
   disabled: {
     opacity: 0.55,

@@ -1,11 +1,22 @@
-import React, { useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
+import React, { useRef, useState } from 'react';
 import {
-  AppCard,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import {
   AppText,
   AppTextInput,
+  AuthHeader,
+  FadeSlideIn,
   PrimaryButton,
-  ScreenContainer,
   SecondaryButton,
 } from '../../components';
 import { useAuth } from '../../context/AuthContext';
@@ -15,6 +26,9 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginScreen({ navigation }) {
   const { login } = useAuth();
+  const insets = useSafeAreaInsets();
+  const passwordRef = useRef(null);
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
@@ -92,191 +106,241 @@ export default function LoginScreen({ navigation }) {
   };
 
   return (
-    <ScreenContainer scrollable>
-      <View style={styles.header}>
-        <Image
-          source={require('../../../assets/logo.jpg')}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-        <AppText size="xl" weight="bold" color="navy">
-          MngWell
-        </AppText>
-      </View>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <StatusBar style="dark" backgroundColor={theme.colors.background} />
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom, 16) + 12 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.mainContent}>
+            <AuthHeader />
 
-      <AppCard style={styles.card}>
-        <AppText size="xl" weight="bold" color="primary" style={styles.title}>
-          Welcome back
-        </AppText>
-        <AppText size="sm" color="secondary" style={styles.subtitle}>
-          Sign in to your MngWell account to continue.
-        </AppText>
-
-        {apiError ? (
-          <View style={styles.errorBanner}>
-            <AppText size="xs" color="error">
-              {apiError}
-            </AppText>
-          </View>
-        ) : null}
-
-        <AppTextInput
-          label="Email"
-          value={email}
-          onChangeText={handleEmailChange}
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-          error={errors.email}
-        />
-
-        <AppTextInput
-          label="Password"
-          value={password}
-          onChangeText={handlePasswordChange}
-          placeholder="Enter your password"
-          secureTextEntry
-          autoComplete="password"
-          error={errors.password}
-        />
-
-        <View style={styles.optionsRow}>
-          <Pressable
-            onPress={() => setRememberMe((prev) => !prev)}
-            style={styles.rememberRow}
-            hitSlop={8}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: rememberMe }}
-          >
-            <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
-              {rememberMe ? (
-                <AppText size="xs" weight="bold" color="inverse">
-                  ✓
+            <FadeSlideIn duration={240} offset={8}>
+              <View style={styles.introBlock}>
+                <AppText size="xxl" weight="bold" color="navy" style={styles.title}>
+                  Welcome back
                 </AppText>
+                <AppText size="md" color="secondary" style={styles.subtitle}>
+                  Your important records, all in one place.
+                </AppText>
+              </View>
+
+              {apiError ? (
+                <View style={styles.errorBanner}>
+                  <Ionicons
+                    name="alert-circle-outline"
+                    size={18}
+                    color={theme.colors.error}
+                    style={styles.errorIcon}
+                  />
+                  <AppText size="xs" color="error" style={styles.errorText}>
+                    {apiError}
+                  </AppText>
+                </View>
               ) : null}
-            </View>
+
+              <AppTextInput
+                label="Email"
+                value={email}
+                onChangeText={handleEmailChange}
+                placeholder="you@example.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                returnKeyType="next"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+                editable={!submitting}
+                error={errors.email}
+              />
+
+              <AppTextInput
+                ref={passwordRef}
+                label="Password"
+                value={password}
+                onChangeText={handlePasswordChange}
+                placeholder="Enter your password"
+                secureTextEntry
+                autoComplete="password"
+                returnKeyType="done"
+                onSubmitEditing={handleLogin}
+                editable={!submitting}
+                error={errors.password}
+                containerStyle={styles.passwordField}
+              />
+
+              <View style={styles.optionsRow}>
+                <Pressable
+                  onPress={() => setRememberMe((prev) => !prev)}
+                  style={styles.rememberRow}
+                  hitSlop={8}
+                  disabled={submitting}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: rememberMe }}
+                >
+                  <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
+                    {rememberMe ? (
+                      <Ionicons name="checkmark" size={13} color={theme.colors.white} />
+                    ) : null}
+                  </View>
+                  <AppText size="sm" color="secondary">
+                    Remember me
+                  </AppText>
+                </Pressable>
+
+                <Pressable
+                  onPress={handleForgotPassword}
+                  hitSlop={8}
+                  disabled={submitting}
+                  accessibilityRole="button"
+                >
+                  <AppText size="sm" weight="semibold" color="brand">
+                    Forgot password?
+                  </AppText>
+                </Pressable>
+              </View>
+
+              <PrimaryButton
+                title="Login"
+                onPress={handleLogin}
+                loading={submitting}
+                disabled={submitting}
+                style={styles.loginButton}
+              />
+
+              <View style={styles.dividerRow}>
+                <View style={styles.dividerLine} />
+                <AppText size="xs" weight="medium" color="muted" style={styles.dividerText}>
+                  OR
+                </AppText>
+                <View style={styles.dividerLine} />
+              </View>
+
+              <SecondaryButton
+                title="Continue with Google"
+                onPress={handleGoogleLogin}
+                disabled={submitting}
+                leftIcon={
+                  <Ionicons
+                    name="logo-google"
+                    size={18}
+                    color={theme.colors.primaryText}
+                  />
+                }
+                textStyle={styles.googleButtonText}
+              />
+            </FadeSlideIn>
+          </View>
+
+          <View style={styles.footer}>
             <AppText size="sm" color="secondary">
-              Remember me
+              Don&apos;t have an account?{' '}
             </AppText>
-          </Pressable>
-
-          <Pressable
-            onPress={handleForgotPassword}
-            hitSlop={8}
-            accessibilityRole="button"
-          >
-            <AppText size="sm" weight="medium" color="brand">
-              Forgot password?
-            </AppText>
-          </Pressable>
-        </View>
-
-        <PrimaryButton
-          title="Login"
-          onPress={handleLogin}
-          loading={submitting}
-          disabled={submitting}
-          style={styles.loginButton}
-        />
-
-        <View style={styles.dividerRow}>
-          <View style={styles.dividerLine} />
-          <AppText size="xs" color="muted" style={styles.dividerText}>
-            OR
-          </AppText>
-          <View style={styles.dividerLine} />
-        </View>
-
-        <SecondaryButton
-          title="Continue with Google"
-          onPress={handleGoogleLogin}
-          disabled={submitting}
-          leftIcon={
-            <View style={styles.googleBadge}>
-              <AppText size="sm" weight="bold" color="brand">
-                G
+            <Pressable
+              onPress={() => navigation.navigate('Signup')}
+              hitSlop={10}
+              disabled={submitting}
+            >
+              <AppText size="sm" weight="semibold" color="brand">
+                Sign up
               </AppText>
-            </View>
-          }
-          textStyle={styles.googleButtonText}
-        />
-      </AppCard>
-
-      <View style={styles.footer}>
-        <AppText size="sm" color="secondary">
-          Don't have an account?{' '}
-        </AppText>
-        <Pressable onPress={() => navigation.navigate('Signup')} hitSlop={8}>
-          <AppText size="sm" weight="semibold" color="brand">
-            Sign up
-          </AppText>
-        </Pressable>
-      </View>
-    </ScreenContainer>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    alignItems: 'center',
-    marginTop: theme.spacing.lg,
-    marginBottom: theme.spacing.lg,
+  safeArea: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
   },
-  logo: {
-    width: 64,
-    height: 64,
-    marginBottom: theme.spacing.xs,
+  keyboardView: {
+    flex: 1,
   },
-  card: {
-    padding: theme.spacing.lg,
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 16,
+  },
+  mainContent: {
+    width: '100%',
+  },
+  introBlock: {
+    marginBottom: 24,
   },
   title: {
-    marginBottom: theme.spacing.xs,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.4,
+    marginBottom: 6,
   },
   subtitle: {
-    marginBottom: theme.spacing.lg,
+    fontSize: 15,
+    lineHeight: 22,
   },
   errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: theme.colors.errorLight,
     borderWidth: 1,
     borderColor: '#FECACA',
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.sm + 2,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     marginBottom: theme.spacing.md,
+  },
+  errorIcon: {
+    marginRight: 8,
+  },
+  errorText: {
+    flex: 1,
+  },
+  passwordField: {
+    marginBottom: 14,
   },
   optionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: theme.spacing.lg,
+    marginBottom: 24,
   },
   rememberRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   checkbox: {
-    width: 18,
-    height: 18,
-    borderRadius: theme.borderRadius.sm,
-    borderWidth: theme.layout.borderWidth,
-    borderColor: theme.colors.border,
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.25,
+    borderColor: '#CBD5E1',
     backgroundColor: theme.colors.white,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: theme.spacing.sm,
+    marginRight: 8,
   },
   checkboxChecked: {
     backgroundColor: theme.colors.primaryBlue,
     borderColor: theme.colors.primaryBlue,
   },
   loginButton: {
-    marginBottom: theme.spacing.md,
+    marginBottom: 20,
   },
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: theme.spacing.md,
+    marginBottom: 20,
   },
   dividerLine: {
     flex: 1,
@@ -284,15 +348,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.border,
   },
   dividerText: {
-    marginHorizontal: theme.spacing.sm,
-  },
-  googleBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: theme.borderRadius.full,
-    backgroundColor: theme.colors.lightBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
+    marginHorizontal: 12,
+    letterSpacing: 0.6,
   },
   googleButtonText: {
     color: theme.colors.primaryText,
@@ -301,8 +358,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: theme.spacing.lg,
-    marginBottom: theme.spacing.md,
+    marginTop: 24,
   },
 });
-

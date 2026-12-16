@@ -45,9 +45,9 @@ export default function PrimaryButton({
 
 const styles = StyleSheet.create({
   button: {
-    height: theme.layout.buttonHeight,
+    height: 52,
     backgroundColor: theme.colors.primaryBlue,
-    borderRadius: theme.borderRadius.md,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: theme.spacing.lg,
@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   },
   pressed: {
     backgroundColor: theme.colors.secondaryBlue,
-    transform: [{ scale: 0.99 }],
+    transform: [{ scale: 0.985 }],
   },
   disabled: {
     opacity: 0.55,

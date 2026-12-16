@@ -7,63 +7,78 @@ export default function ChatInput({ value, onChangeText, onSend, disabled }) {
   const isSendDisabled = disabled || !value.trim();
 
   return (
-    <View style={styles.container}>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder="Ask about your documents..."
-        placeholderTextColor={theme.colors.mutedText}
-        multiline
-        maxLength={500}
-        style={styles.input}
-      />
-      <Pressable
-        onPress={onSend}
-        disabled={isSendDisabled}
-        style={[styles.sendButton, isSendDisabled && styles.sendDisabled]}
-        accessibilityRole="button"
-        accessibilityLabel="Send message"
-      >
-        <Ionicons name="send" size={18} color={theme.colors.white} />
-      </Pressable>
+    <View style={styles.outer}>
+      <View style={styles.composerCard}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder="Ask MngWell AI about your records..."
+          placeholderTextColor={theme.colors.mutedText}
+          multiline
+          maxLength={500}
+          style={styles.input}
+        />
+        <Pressable
+          onPress={onSend}
+          disabled={isSendDisabled}
+          style={({ pressed }) => [
+            styles.sendButton,
+            isSendDisabled && styles.sendDisabled,
+            pressed && !isSendDisabled && styles.sendPressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Send message"
+        >
+          <Ionicons name="arrow-up" size={18} color={theme.colors.white} />
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  outer: {
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 10,
+    backgroundColor: theme.colors.background,
+  },
+  composerCard: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     backgroundColor: theme.colors.white,
-    borderTopWidth: theme.layout.borderWidth,
-    borderTopColor: theme.colors.border,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    gap: theme.spacing.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: 18,
+    paddingLeft: 14,
+    paddingRight: 8,
+    paddingVertical: 7,
+    gap: 8,
+    ...theme.shadows.subtle,
   },
   input: {
     flex: 1,
-    minHeight: 40,
-    maxHeight: 100,
-    backgroundColor: theme.colors.background,
-    borderWidth: theme.layout.borderWidth,
-    borderColor: theme.colors.border,
-    borderRadius: theme.borderRadius.lg,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 10,
+    minHeight: 34,
+    maxHeight: 110,
     fontSize: theme.typography.fontSize.sm,
+    lineHeight: 20,
     color: theme.colors.primaryText,
+    paddingTop: 6,
+    paddingBottom: 6,
   },
   sendButton: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.borderRadius.full,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: theme.colors.primaryBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  sendPressed: {
+    backgroundColor: theme.colors.secondaryBlue,
+    transform: [{ scale: 0.95 }],
+  },
   sendDisabled: {
-    opacity: 0.45,
+    opacity: 0.4,
   },
 });
-

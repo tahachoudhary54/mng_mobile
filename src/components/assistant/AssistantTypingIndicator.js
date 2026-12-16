@@ -1,42 +1,70 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
-import { AppCard, AppText } from '../index';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { AppText, useReducedMotion } from '../index';
+import WellAiSymbol from './WellAiSymbol';
 import { theme } from '../../theme';
 
 export default function AssistantTypingIndicator() {
-  const opacity = useRef(new Animated.Value(0.35)).current;
+  const reducedMotion = useReducedMotion();
+  const dot1 = useRef(new Animated.Value(0.35)).current;
+  const dot2 = useRef(new Animated.Value(0.35)).current;
+  const dot3 = useRef(new Animated.Value(0.35)).current;
 
   useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, {
-          toValue: 1,
-          duration: 500,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacity, {
-          toValue: 0.35,
-          duration: 500,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [opacity]);
+    if (reducedMotion) {
+      dot1.setValue(0.8);
+      dot2.setValue(0.8);
+      dot3.setValue(0.8);
+      return undefined;
+    }
+
+    const pulseDot = (val, delay) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(delay),
+          Animated.timing(val, {
+            toValue: 1,
+            duration: 360,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(val, {
+            toValue: 0.3,
+            duration: 360,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.delay(Math.max(0, 320 - delay)),
+        ])
+      );
+
+    const a1 = pulseDot(dot1, 0);
+    const a2 = pulseDot(dot2, 160);
+    const a3 = pulseDot(dot3, 320);
+    a1.start();
+    a2.start();
+    a3.start();
+
+    return () => {
+      a1.stop();
+      a2.stop();
+      a3.stop();
+    };
+  }, [reducedMotion, dot1, dot2, dot3]);
 
   return (
     <View style={styles.row}>
-      <AppCard style={styles.card}>
-        <Animated.View style={[styles.dotsRow, { opacity }]}>
-          <View style={styles.dot} />
-          <View style={styles.dot} />
-          <View style={styles.dot} />
-        </Animated.View>
+      <View style={styles.card}>
+        <WellAiSymbol size={26} />
+        <View style={styles.dotsRow}>
+          <Animated.View style={[styles.dot, { opacity: dot1 }]} />
+          <Animated.View style={[styles.dot, { opacity: dot2 }]} />
+          <Animated.View style={[styles.dot, { opacity: dot3 }]} />
+        </View>
         <AppText size="xs" color="secondary">
-          Thinking...
+          MngWell AI is thinking...
         </AppText>
-      </AppCard>
+      </View>
     </View>
   );
 }
@@ -51,12 +79,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
-    paddingVertical: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
+    backgroundColor: theme.colors.white,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
   },
   dotsRow: {
     flexDirection: 'row',
-    gap: 4,
+    gap: 5,
+    alignItems: 'center',
   },
   dot: {
     width: 6,
@@ -65,4 +98,3 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primaryBlue,
   },
 });
-

@@ -12,7 +12,7 @@ export default function HomeNavigator() {
   return (
     <Stack.Navigator
       initialRouteName="DashboardHome"
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: 240 }}
     >
       <Stack.Screen name="DashboardHome" component={DashboardScreen} />
       <Stack.Screen name="RenewalGuidance" component={RenewalGuidanceScreen} />

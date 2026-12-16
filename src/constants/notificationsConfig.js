@@ -1,4 +1,4 @@
-export const NOTIFICATION_FILTERS = ['All', 'Reminders', 'Updates'];
+export const NOTIFICATION_FILTERS = ['All', 'Unread', 'Reminders', 'Updates'];
 
 export const REMINDER_DAY_OPTIONS = [
   { days: 30, label: '30 days before' },
