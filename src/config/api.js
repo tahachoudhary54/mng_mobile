@@ -6,6 +6,7 @@ export const AUTH_ENDPOINTS = {
   SIGNUP: '/api/auth/signup',
   LOGIN: '/api/auth/login',
   GOOGLE: '/api/auth/google',
+  GOOGLE_MOBILE: '/api/auth/google/mobile',
   GOOGLE_MOBILE_SESSION: (sessionId) => `/api/auth/google/mobile-session/${sessionId}`,
   VERIFY_EMAIL: '/api/auth/verify-email',
   RESEND_VERIFICATION: '/api/auth/resend-verification',
