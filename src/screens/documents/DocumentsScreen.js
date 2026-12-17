@@ -321,7 +321,8 @@ export default function DocumentsScreen({ navigation }) {
     (width - horizontalPad - gridGap * (columns - 1)) / columns
   );
 
-  const hasActiveFilters = selectedStatus !== 'All' || sortBy !== 'recent';
+  const hasActiveFilters =
+    selectedCategory !== 'All' || selectedStatus !== 'All' || sortBy !== 'recent';
   const totalSuggestions =
     searchSuggestions.folders.length + searchSuggestions.docs.length;
 

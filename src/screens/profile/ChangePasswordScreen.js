@@ -210,7 +210,7 @@ export default function ChangePasswordScreen({ navigation }) {
 
             <View style={styles.rowActions}>
               <SecondaryButton
-                title="Change Email"
+                title="Use Another Email"
                 onPress={() => {
                   setOtpSent(false);
                   setOtpCode('');

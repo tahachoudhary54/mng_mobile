@@ -22,6 +22,7 @@ export default function ScreenContainer({
   style,
   contentContainerStyle,
   refreshControl,
+  scrollProps,
 }) {
   const isFocused = useIsFocused();
   const reducedMotion = useReducedMotion();
@@ -78,6 +79,7 @@ export default function ScreenContainer({
 
   const innerContent = scrollable ? (
     <ScrollView
+      {...scrollProps}
       contentContainerStyle={[
         styles.scrollContent,
         padded && styles.padded,
@@ -85,7 +87,7 @@ export default function ScreenContainer({
       ]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
-      refreshControl={refreshControl}
+      refreshControl={refreshControl ?? scrollProps?.refreshControl}
     >
       <Animated.View style={[styles.animatedInner, animatedStyle]}>
         {children}
