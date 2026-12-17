@@ -181,6 +181,7 @@ export default function DocumentUploadScreen({ navigation, route }) {
       },
       extractedFields: fields,
       extractedCount,
+      expiryCalculation: ocrData?.expiryCalculation || null,
       ocrFailed,
     });
   };

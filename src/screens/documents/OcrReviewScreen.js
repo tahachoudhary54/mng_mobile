@@ -36,6 +36,7 @@ export default function OcrReviewScreen({ navigation, route }) {
     documentInfo,
     extractedFields = [],
     extractedCount = 0,
+    expiryCalculation = null,
     ocrFailed = false,
   } = route.params || {};
 
@@ -460,6 +461,11 @@ export default function OcrReviewScreen({ navigation, route }) {
                 onChangeText={(text) => handleFieldChange(field.key, text)}
                 error={errors[field.key]}
               />
+              {field.key === 'expiryDate' && expiryCalculation?.isCalculated && field.value ? (
+                <AppText size="xs" color="brand" style={{ marginTop: 4 }}>
+                  Calculated from {expiryCalculation.baseDateType === 'startDate' ? 'Start Date' : 'Paid Date'} ({expiryCalculation.baseDate}) + {expiryCalculation.duration} — please confirm
+                </AppText>
+              ) : null}
             </View>
             {!field.required && field.key !== 'docType' ? (
               <Pressable
