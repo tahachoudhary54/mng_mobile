@@ -103,6 +103,14 @@ export default function LoginScreen({ navigation }) {
     return { oauthError, oauthToken };
   };
 
+  const generateMobileSessionId = () => {
+    let hex = '';
+    for (let i = 0; i < 32; i += 1) {
+      hex += Math.floor(Math.random() * 16).toString(16);
+    }
+    return hex;
+  };
+
   const handleGoogleLogin = async () => {
     if (submitting || googleSubmitting) return;
     setApiError('');
@@ -110,12 +118,23 @@ export default function LoginScreen({ navigation }) {
 
     let handled = false;
     let linkSub = null;
+    let pollTimer = null;
+
+    const stopTimers = () => {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      linkSub?.remove?.();
+      linkSub = null;
+    };
 
     const processCallbackUrl = async (url) => {
       if (!url || handled) return false;
       const { oauthError, oauthToken } = extractOAuthParams(url);
       if (!oauthError && !oauthToken) return false;
       handled = true;
+      stopTimers();
       if (oauthError) {
         setApiError(String(oauthError));
         return true;
@@ -128,22 +147,52 @@ export default function LoginScreen({ navigation }) {
     };
 
     try {
+      const mobileSessionId = generateMobileSessionId();
       const redirectUrl = Linking.createURL('auth/google/callback');
       const authUrl = `${API_BASE_URL}${AUTH_ENDPOINTS.GOOGLE}?mobileRedirect=${encodeURIComponent(
         redirectUrl
-      )}`;
+      )}&mobileSessionId=${encodeURIComponent(mobileSessionId)}`;
 
       linkSub = Linking.addEventListener('url', ({ url }) => {
         processCallbackUrl(url)
           .then((matched) => {
             if (matched) {
               WebBrowser.dismissAuthSession?.();
+              WebBrowser.dismissBrowser?.();
             }
           })
           .catch((err) => {
             setApiError(err?.message || 'Unable to sign in with Google. Please try again.');
           });
       });
+
+      // Poll one-time session so Expo Go works even if Chrome Custom Tabs blocks exp:// deep links
+      pollTimer = setInterval(async () => {
+        if (handled) return;
+        try {
+          const res = await fetch(
+            `${API_BASE_URL}${AUTH_ENDPOINTS.GOOGLE_MOBILE_SESSION(mobileSessionId)}`
+          );
+          if (!res.ok) return;
+          const data = await res.json();
+          if (handled) return;
+          if (data?.status === 'ready' && data?.token) {
+            handled = true;
+            stopTimers();
+            WebBrowser.dismissAuthSession?.();
+            WebBrowser.dismissBrowser?.();
+            await loginWithToken(String(data.token));
+          } else if (data?.status === 'error') {
+            handled = true;
+            stopTimers();
+            WebBrowser.dismissAuthSession?.();
+            WebBrowser.dismissBrowser?.();
+            setApiError(data?.error || 'Google Sign-In failed.');
+          }
+        } catch {
+          // Ignore transient poll errors while user completes Google sign-in
+        }
+      }, 900);
 
       const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUrl);
       if (!handled && result.type === 'success' && result.url) {
@@ -152,16 +201,34 @@ export default function LoginScreen({ navigation }) {
           setApiError('Google Sign-In did not return an authentication token.');
         }
       } else if (!handled) {
-        setApiError(
-          'Google Sign-In did not return to the app. Please try again or sign in with your email and password.'
-        );
+        // Final check in case callback finished right as browser closed
+        try {
+          const res = await fetch(
+            `${API_BASE_URL}${AUTH_ENDPOINTS.GOOGLE_MOBILE_SESSION(mobileSessionId)}`
+          );
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.status === 'ready' && data?.token) {
+              handled = true;
+              await loginWithToken(String(data.token));
+              return;
+            }
+          }
+        } catch {
+          // Fall through to message
+        }
+        if (!handled) {
+          setApiError(
+            'Google Sign-In did not return to the app. Please try again or sign in with your email and password.'
+          );
+        }
       }
     } catch (err) {
       if (!handled) {
         setApiError(err?.message || 'Unable to sign in with Google. Please try again.');
       }
     } finally {
-      linkSub?.remove?.();
+      stopTimers();
       setGoogleSubmitting(false);
     }
   };
