@@ -5,6 +5,7 @@ export const REQUEST_TIMEOUT_MS = 15000;
 export const AUTH_ENDPOINTS = {
   SIGNUP: '/api/auth/signup',
   LOGIN: '/api/auth/login',
+  GOOGLE: '/api/auth/google',
   VERIFY_EMAIL: '/api/auth/verify-email',
   RESEND_VERIFICATION: '/api/auth/resend-verification',
   ME: '/api/auth/me',
@@ -100,5 +101,13 @@ export const ADMIN_ENDPOINTS = {
   SETTINGS_PROFILE: '/api/admin/settings/profile',
   SETTINGS_PASSWORD: '/api/admin/settings/password',
   LOGOUT: '/api/admin/logout',
+};
+
+export const WARRANTY_CLAIM_ENDPOINTS = {
+  LIST: '/api/warranty-claims',
+  ASSESS: '/api/warranty-claims/assess',
+  LETTER: '/api/warranty-claims/letter',
+  CREATE: '/api/warranty-claims',
+  UPDATE: (id) => `/api/warranty-claims/${id}`,
 };
 

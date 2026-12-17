@@ -5,6 +5,7 @@ import RenewalGuidanceScreen from '../screens/guidance/RenewalGuidanceScreen';
 import GuidanceDetailsScreen from '../screens/guidance/GuidanceDetailsScreen';
 import MyAssetsScreen from '../screens/assets/MyAssetsScreen';
 import AssetDetailsScreen from '../screens/assets/AssetDetailsScreen';
+import WarrantyClaimScreen from '../screens/assets/WarrantyClaimScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -19,6 +20,7 @@ export default function HomeNavigator() {
       <Stack.Screen name="GuidanceDetails" component={GuidanceDetailsScreen} />
       <Stack.Screen name="MyAssets" component={MyAssetsScreen} />
       <Stack.Screen name="AssetDetails" component={AssetDetailsScreen} />
+      <Stack.Screen name="WarrantyClaim" component={WarrantyClaimScreen} />
     </Stack.Navigator>
   );
 }

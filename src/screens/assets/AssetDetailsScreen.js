@@ -1,7 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppCard, AppText, ScreenContainer } from '../../components';
+import { AppCard, AppText, PrimaryButton, ScreenContainer } from '../../components';
+import { isWarrantyEligibleDocument } from '../../services/warrantyClaimService';
 import { theme } from '../../theme';
 
 export default function AssetDetailsScreen({ navigation, route }) {
@@ -9,6 +10,11 @@ export default function AssetDetailsScreen({ navigation, route }) {
   const relatedDocs = Array.isArray(asset?.relatedDocuments)
     ? asset.relatedDocuments
     : [];
+  const primaryDoc = asset?.primaryDocument || relatedDocs[0] || null;
+  const canStartWarrantyClaim =
+    isWarrantyEligibleDocument(primaryDoc) ||
+    asset?.category === 'Electronics' ||
+    Boolean(asset?.warrantyEnd);
 
   return (
     <ScreenContainer scrollable edges={['top']}>
@@ -110,6 +116,19 @@ export default function AssetDetailsScreen({ navigation, route }) {
           ))
         )}
       </AppCard>
+
+      {canStartWarrantyClaim && primaryDoc ? (
+        <PrimaryButton
+          title="Start Warranty Claim"
+          onPress={() =>
+            navigation.navigate('WarrantyClaim', {
+              documentId: primaryDoc.id || primaryDoc._id,
+              document: primaryDoc,
+            })
+          }
+          style={styles.claimButton}
+        />
+      ) : null}
     </ScreenContainer>
   );
 }
@@ -155,5 +174,9 @@ const styles = StyleSheet.create({
   },
   docName: {
     flex: 1,
+  },
+  claimButton: {
+    marginTop: theme.spacing.xs,
+    marginBottom: theme.spacing.lg,
   },
 });

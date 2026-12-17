@@ -8,12 +8,13 @@ import { getOnboardingCompleted } from '../services/onboardingStorage';
 import AuthNavigator from './AuthNavigator';
 import MainNavigator from './MainNavigator';
 import AdminNavigator from './AdminNavigator';
+import { theme } from '../theme';
 
 export default function RootNavigator() {
   const { isAuthenticated, isLoading, user } = useAuth();
   const reducedMotion = useReducedMotion();
+  const [minHoldDone, setMinHoldDone] = useState(false);
   const [introFinished, setIntroFinished] = useState(false);
-  const [exitingIntro, setExitingIntro] = useState(false);
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
 
@@ -36,26 +37,32 @@ export default function RootNavigator() {
 
   useEffect(() => {
     const holdMs = reducedMotion ? 350 : 2250;
-    const exitDelayMs = reducedMotion ? 80 : 320;
-
-    const fadeTimer = setTimeout(() => {
-      setExitingIntro(true);
+    const holdTimer = setTimeout(() => {
+      setMinHoldDone(true);
     }, holdMs);
 
-    const doneTimer = setTimeout(() => {
-      setIntroFinished(true);
-    }, holdMs + exitDelayMs);
-
-    return () => {
-      clearTimeout(fadeTimer);
-      clearTimeout(doneTimer);
-    };
+    return () => clearTimeout(holdTimer);
   }, [reducedMotion]);
 
   const authReady = !isLoading && onboardingChecked;
+  const canExitIntro = minHoldDone && authReady;
+
+  useEffect(() => {
+    if (!canExitIntro || introFinished) return undefined;
+    const exitDelayMs = reducedMotion ? 80 : 320;
+    const doneTimer = setTimeout(() => {
+      setIntroFinished(true);
+    }, exitDelayMs);
+    return () => clearTimeout(doneTimer);
+  }, [canExitIntro, introFinished, reducedMotion]);
 
   return (
-    <View style={styles.root}>
+    <View
+      style={[
+        styles.root,
+        introFinished && { backgroundColor: theme.colors.background },
+      ]}
+    >
       {authReady ? (
         <NavigationContainer>
           {!isAuthenticated ? (
@@ -72,7 +79,7 @@ export default function RootNavigator() {
 
       {!introFinished ? (
         <StartupScreen
-          exiting={authReady && exitingIntro}
+          exiting={canExitIntro}
           style={[StyleSheet.absoluteFill, styles.splashOverlay]}
         />
       ) : null}

@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   AppText,
@@ -19,13 +21,16 @@ import {
   PrimaryButton,
   SecondaryButton,
 } from '../../components';
+import { API_BASE_URL, AUTH_ENDPOINTS } from '../../config/api';
 import { useAuth } from '../../context/AuthContext';
 import { theme } from '../../theme';
+
+WebBrowser.maybeCompleteAuthSession();
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginScreen({ navigation }) {
-  const { login } = useAuth();
+  const { login, loginWithToken } = useAuth();
   const insets = useSafeAreaInsets();
   const passwordRef = useRef(null);
 
@@ -35,6 +40,7 @@ export default function LoginScreen({ navigation }) {
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
 
   const validate = () => {
     const nextErrors = {};
@@ -84,11 +90,35 @@ export default function LoginScreen({ navigation }) {
     );
   };
 
-  const handleGoogleLogin = () => {
-    Alert.alert(
-      'Google Sign-In',
-      'Google Sign-In for mobile requires backend deep-link OAuth support. Please sign in with your email and password.'
-    );
+  const handleGoogleLogin = async () => {
+    if (submitting || googleSubmitting) return;
+    setApiError('');
+    setGoogleSubmitting(true);
+    try {
+      const redirectUrl = Linking.createURL('auth/google/callback');
+      const authUrl = `${API_BASE_URL}${AUTH_ENDPOINTS.GOOGLE}?mobileRedirect=${encodeURIComponent(
+        redirectUrl
+      )}`;
+      const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUrl);
+      if (result.type === 'success' && result.url) {
+        const parsed = Linking.parse(result.url);
+        const oauthError = parsed?.queryParams?.oauthError;
+        const oauthToken = parsed?.queryParams?.token;
+        if (oauthError) {
+          setApiError(String(oauthError));
+          return;
+        }
+        if (oauthToken) {
+          await loginWithToken(String(oauthToken));
+          return;
+        }
+        setApiError('Google Sign-In did not return an authentication token.');
+      }
+    } catch (err) {
+      setApiError(err?.message || 'Unable to sign in with Google. Please try again.');
+    } finally {
+      setGoogleSubmitting(false);
+    }
   };
 
   const handleEmailChange = (text) => {
@@ -226,7 +256,8 @@ export default function LoginScreen({ navigation }) {
               <SecondaryButton
                 title="Continue with Google"
                 onPress={handleGoogleLogin}
-                disabled={submitting}
+                loading={googleSubmitting}
+                disabled={submitting || googleSubmitting}
                 leftIcon={
                   <Ionicons
                     name="logo-google"

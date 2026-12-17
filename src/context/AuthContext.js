@@ -117,6 +117,18 @@ export function AuthProvider({ children }) {
     [applyAuthenticatedSession]
   );
 
+  const loginWithToken = useCallback(
+    async (nextToken) => {
+      const res = await fetchCurrentUser(nextToken);
+      const minimalUser = await applyAuthenticatedSession(nextToken, res?.user);
+      if (!minimalUser) {
+        throw new Error('Unable to load user profile after Google Sign-In.');
+      }
+      return { token: nextToken, user: minimalUser };
+    },
+    [applyAuthenticatedSession]
+  );
+
   const signup = useCallback(async ({ name, email, phone, password, acceptedTerms }) => {
     return signupUser({ name, email, phone, password, acceptedTerms });
   }, []);
@@ -184,6 +196,7 @@ export function AuthProvider({ children }) {
       isLoading,
       isAuthenticated: Boolean(token && user),
       login,
+      loginWithToken,
       signup,
       verifyOtp,
       resendOtp,
@@ -197,6 +210,7 @@ export function AuthProvider({ children }) {
       token,
       isLoading,
       login,
+      loginWithToken,
       signup,
       verifyOtp,
       resendOtp,

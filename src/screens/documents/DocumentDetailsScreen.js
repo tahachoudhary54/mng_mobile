@@ -24,6 +24,7 @@ import {
   renewDocument,
   updateDocumentDetails,
 } from '../../services/documentsService';
+import { isWarrantyEligibleDocument } from '../../services/warrantyClaimService';
 import { theme } from '../../theme';
 
 const EDITABLE_STANDARD_FIELDS = [
@@ -425,6 +426,18 @@ export default function DocumentDetailsScreen({ navigation, route }) {
 
       {/* Available Actions */}
       <View style={styles.actionsSection}>
+        {!isArchived && isWarrantyEligibleDocument(doc) ? (
+          <PrimaryButton
+            title="Start Warranty Claim"
+            onPress={() =>
+              navigation.navigate('WarrantyClaim', {
+                documentId: doc.id || doc._id,
+                document: doc,
+              })
+            }
+            style={styles.actionBtn}
+          />
+        ) : null}
         <PrimaryButton
           title="Edit Document Information"
           onPress={openEditModal}
