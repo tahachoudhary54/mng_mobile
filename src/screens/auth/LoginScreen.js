@@ -183,7 +183,9 @@ export default function LoginScreen({ navigation }) {
         }
       }, 900);
 
-      const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUrl);
+      const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUrl, {
+        createTask: false,
+      });
       if (!handled && result.type === 'success' && result.url) {
         const matched = await processCallbackUrl(result.url);
         if (!matched) {
