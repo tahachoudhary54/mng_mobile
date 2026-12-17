@@ -50,8 +50,7 @@
           "imageWidth": 128
         }
       ],
-      "expo-splash-screen",
-      "@react-native-google-signin/google-signin"
+      "expo-splash-screen"
     ],
     "extra": {
       "eas": {

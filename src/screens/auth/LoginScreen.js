@@ -23,11 +23,7 @@ import {
 } from '../../components';
 import { API_BASE_URL, AUTH_ENDPOINTS } from '../../config/api';
 import { useAuth } from '../../context/AuthContext';
-import { apiRequest } from '../../services/apiClient';
 import { theme } from '../../theme';
-
-const GOOGLE_WEB_CLIENT_ID =
-  '472312441710-ujqjsre59p65fo91s8je9gg4654s7r84.apps.googleusercontent.com';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -115,55 +111,6 @@ export default function LoginScreen({ navigation }) {
     return hex;
   };
 
-  const tryNativeGoogleSignIn = async () => {
-    let GoogleSignin;
-    let statusCodes;
-    try {
-      const mod = require('@react-native-google-signin/google-signin');
-      GoogleSignin = mod?.GoogleSignin;
-      statusCodes = mod?.statusCodes;
-      if (!GoogleSignin) return { usedNative: false };
-      GoogleSignin.configure({
-        webClientId: GOOGLE_WEB_CLIENT_ID,
-        offlineAccess: false,
-      });
-    } catch {
-      // Native Google Sign-In module is not available in Expo Go; use browser OAuth fallback.
-      return { usedNative: false };
-    }
-
-    try {
-      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-      const signInRes = await GoogleSignin.signIn();
-      if (signInRes?.type === 'cancelled') {
-        return { usedNative: true, cancelled: true };
-      }
-      const idToken =
-        signInRes?.data?.idToken ||
-        signInRes?.idToken ||
-        (await GoogleSignin.getTokens().catch(() => ({})))?.idToken;
-
-      if (!idToken) {
-        throw new Error('Google Sign-In did not return an ID token.');
-      }
-
-      const authRes = await apiRequest(AUTH_ENDPOINTS.GOOGLE_MOBILE, {
-        method: 'POST',
-        body: { idToken },
-      });
-      if (!authRes?.token) {
-        throw new Error('Unable to complete Google Sign-In on the server.');
-      }
-      await loginWithToken(String(authRes.token));
-      return { usedNative: true, success: true };
-    } catch (err) {
-      if (statusCodes && err?.code === statusCodes.SIGN_IN_CANCELLED) {
-        return { usedNative: true, cancelled: true };
-      }
-      throw err;
-    }
-  };
-
   const handleGoogleLogin = async () => {
     if (submitting || googleSubmitting) return;
     setApiError('');
@@ -200,12 +147,6 @@ export default function LoginScreen({ navigation }) {
     };
 
     try {
-      const nativeResult = await tryNativeGoogleSignIn();
-      if (nativeResult.usedNative) {
-        handled = true;
-        return;
-      }
-
       const mobileSessionId = generateMobileSessionId();
       const redirectUrl = Linking.createURL('auth/google/callback');
       const authUrl = `${API_BASE_URL}${AUTH_ENDPOINTS.GOOGLE}?mobileRedirect=${encodeURIComponent(
