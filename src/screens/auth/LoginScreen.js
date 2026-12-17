@@ -154,19 +154,12 @@ export default function LoginScreen({ navigation }) {
       )}&mobileSessionId=${encodeURIComponent(mobileSessionId)}`;
 
       linkSub = Linking.addEventListener('url', ({ url }) => {
-        processCallbackUrl(url)
-          .then((matched) => {
-            if (matched) {
-              WebBrowser.dismissAuthSession?.();
-              WebBrowser.dismissBrowser?.();
-            }
-          })
-          .catch((err) => {
-            setApiError(err?.message || 'Unable to sign in with Google. Please try again.');
-          });
+        processCallbackUrl(url).catch((err) => {
+          setApiError(err?.message || 'Unable to sign in with Google. Please try again.');
+        });
       });
 
-      // Poll one-time session so Expo Go works even if Chrome Custom Tabs blocks exp:// deep links
+      // Silent fallback poll in case Chrome Custom Tabs does not return result.url
       pollTimer = setInterval(async () => {
         if (handled) return;
         try {
@@ -179,14 +172,10 @@ export default function LoginScreen({ navigation }) {
           if (data?.status === 'ready' && data?.token) {
             handled = true;
             stopTimers();
-            WebBrowser.dismissAuthSession?.();
-            WebBrowser.dismissBrowser?.();
             await loginWithToken(String(data.token));
           } else if (data?.status === 'error') {
             handled = true;
             stopTimers();
-            WebBrowser.dismissAuthSession?.();
-            WebBrowser.dismissBrowser?.();
             setApiError(data?.error || 'Google Sign-In failed.');
           }
         } catch {
