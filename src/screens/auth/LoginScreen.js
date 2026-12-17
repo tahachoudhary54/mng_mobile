@@ -90,33 +90,78 @@ export default function LoginScreen({ navigation }) {
     );
   };
 
+  const extractOAuthParams = (url) => {
+    const parsed = Linking.parse(url);
+    let oauthError = parsed?.queryParams?.oauthError;
+    let oauthToken = parsed?.queryParams?.token;
+    if (!oauthToken && !oauthError && typeof url === 'string' && url.includes('?')) {
+      const queryPart = url.split('?')[1].split('#')[0];
+      const sp = new URLSearchParams(queryPart);
+      oauthError = sp.get('oauthError') || undefined;
+      oauthToken = sp.get('token') || undefined;
+    }
+    return { oauthError, oauthToken };
+  };
+
   const handleGoogleLogin = async () => {
     if (submitting || googleSubmitting) return;
     setApiError('');
     setGoogleSubmitting(true);
+
+    let handled = false;
+    let linkSub = null;
+
+    const processCallbackUrl = async (url) => {
+      if (!url || handled) return false;
+      const { oauthError, oauthToken } = extractOAuthParams(url);
+      if (!oauthError && !oauthToken) return false;
+      handled = true;
+      if (oauthError) {
+        setApiError(String(oauthError));
+        return true;
+      }
+      if (oauthToken) {
+        await loginWithToken(String(oauthToken));
+        return true;
+      }
+      return false;
+    };
+
     try {
       const redirectUrl = Linking.createURL('auth/google/callback');
       const authUrl = `${API_BASE_URL}${AUTH_ENDPOINTS.GOOGLE}?mobileRedirect=${encodeURIComponent(
         redirectUrl
       )}`;
+
+      linkSub = Linking.addEventListener('url', ({ url }) => {
+        processCallbackUrl(url)
+          .then((matched) => {
+            if (matched) {
+              WebBrowser.dismissAuthSession?.();
+            }
+          })
+          .catch((err) => {
+            setApiError(err?.message || 'Unable to sign in with Google. Please try again.');
+          });
+      });
+
       const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUrl);
-      if (result.type === 'success' && result.url) {
-        const parsed = Linking.parse(result.url);
-        const oauthError = parsed?.queryParams?.oauthError;
-        const oauthToken = parsed?.queryParams?.token;
-        if (oauthError) {
-          setApiError(String(oauthError));
-          return;
+      if (!handled && result.type === 'success' && result.url) {
+        const matched = await processCallbackUrl(result.url);
+        if (!matched) {
+          setApiError('Google Sign-In did not return an authentication token.');
         }
-        if (oauthToken) {
-          await loginWithToken(String(oauthToken));
-          return;
-        }
-        setApiError('Google Sign-In did not return an authentication token.');
+      } else if (!handled) {
+        setApiError(
+          'Google Sign-In did not return to the app. Please try again or sign in with your email and password.'
+        );
       }
     } catch (err) {
-      setApiError(err?.message || 'Unable to sign in with Google. Please try again.');
+      if (!handled) {
+        setApiError(err?.message || 'Unable to sign in with Google. Please try again.');
+      }
     } finally {
+      linkSub?.remove?.();
       setGoogleSubmitting(false);
     }
   };
