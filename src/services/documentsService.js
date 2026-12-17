@@ -2,6 +2,18 @@ import { DOCUMENT_ENDPOINTS, FOLDER_ENDPOINTS } from '../config/api';
 import { apiRequest, ApiError } from './apiClient';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+export const FREE_PLAN_FOLDER_COUNT_LIMIT = 2;
+
+function applyFolderCountLimit(folders, planId) {
+  if (String(planId || '').toLowerCase() !== 'free') return folders;
+
+  return [...folders]
+    .sort((a, b) => {
+      const dateOrder = String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+      return dateOrder || a.id.localeCompare(b.id);
+    })
+    .slice(0, FREE_PLAN_FOLDER_COUNT_LIMIT);
+}
 
 function todayKey() {
   const now = new Date();
@@ -66,6 +78,7 @@ function formatExtractedFieldsList(fields) {
   const entries = [];
   const labels = [
     ['fullName', 'Full Name'],
+    ['careOf', 'Care Of'],
     ['documentNumber', 'Document Number'],
     ['vehicleNumber', 'Vehicle Number'],
     ['dateOfBirth', 'Date of Birth'],
@@ -81,7 +94,13 @@ function formatExtractedFieldsList(fields) {
   if (Array.isArray(fields.customFields)) {
     for (const custom of fields.customFields) {
       if (custom?.name && custom?.value) {
-        entries.push({ label: String(custom.name), value: String(custom.value) });
+        const normalizedName = String(custom.name).trim().toLowerCase();
+        const isCareOf = ['care of', 'careof', 'c/o'].includes(normalizedName);
+        if (
+          fields.careOf &&
+          isCareOf
+        ) continue;
+        entries.push({ label: isCareOf ? 'Care Of' : String(custom.name), value: String(custom.value) });
       }
     }
   }
@@ -136,6 +155,9 @@ export function mapBackendDocument(rawDoc, folderMap = new Map()) {
     fileType: isPdf ? 'PDF' : 'IMAGE',
     fileName: rawDoc.fileName || null,
     fileUrl: rawDoc.fileUrl || null,
+    relatedDocumentIds: Array.isArray(rawDoc.relatedDocumentIds)
+      ? rawDoc.relatedDocumentIds.map(String)
+      : [],
     extractedFields,
     rawExtractedFields: rawDoc.extractedFields || {},
     searchableText,
@@ -164,8 +186,10 @@ export async function fetchDocumentsAndFolders(token) {
   ]);
 
   const rawFolders = foldersRes?.folders || [];
-  const folders = rawFolders.map(mapBackendFolder);
-  const folderMap = new Map(folders.map((f) => [f.id, f.name]));
+  const allFolders = rawFolders.map(mapBackendFolder);
+  const planId = foldersRes?.planId || 'free';
+  const folderMap = new Map(allFolders.map((f) => [f.id, f.name]));
+  const folders = applyFolderCountLimit(allFolders, planId);
   const documents = (docsRes?.documents || []).map((d) =>
     mapBackendDocument(d, folderMap)
   );
@@ -174,7 +198,7 @@ export async function fetchDocumentsAndFolders(token) {
     documents,
     folders,
     mismatches: docsRes?.mismatches || [],
-    planId: foldersRes?.planId || 'free',
+    planId,
   };
 }
 
@@ -183,9 +207,10 @@ export async function fetchFoldersList(token) {
     throw new ApiError('Authentication required.', { status: 401 });
   }
   const res = await apiRequest(FOLDER_ENDPOINTS.LIST, { token });
+  const planId = res?.planId || 'free';
   return {
-    folders: (res?.folders || []).map(mapBackendFolder),
-    planId: res?.planId || 'free',
+    folders: applyFolderCountLimit((res?.folders || []).map(mapBackendFolder), planId),
+    planId,
   };
 }
 

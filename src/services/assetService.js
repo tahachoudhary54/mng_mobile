@@ -1,9 +1,32 @@
 import { fetchDocumentsAndFolders } from './documentsService';
 
+function getExtractedField(doc, fieldName) {
+  const rawValue = doc?.rawExtractedFields?.[fieldName];
+  const normalizedRawValue =
+    rawValue && typeof rawValue === 'object'
+      ? rawValue.value ?? rawValue.text ?? rawValue.number
+      : rawValue;
+  if (normalizedRawValue !== undefined && normalizedRawValue !== null && String(normalizedRawValue).trim()) {
+    return String(normalizedRawValue).trim();
+  }
+
+  const label = fieldName === 'vehicleNumber' ? 'Vehicle Number' : 'Document Number';
+  if (Array.isArray(doc?.extractedFields)) {
+    const entry = doc.extractedFields.find(
+      (item) => String(item?.label || '').toLowerCase() === label.toLowerCase()
+    );
+    if (entry?.value !== undefined && entry?.value !== null) return String(entry.value).trim();
+  } else if (doc?.extractedFields?.[fieldName] !== undefined) {
+    return String(doc.extractedFields[fieldName]).trim();
+  }
+
+  return '';
+}
+
 function classifyAssetCategory(doc) {
   const text = `${doc.category || ''} ${doc.docType || ''} ${doc.name || ''}`.toLowerCase();
   if (
-    doc.extractedFields?.vehicleNumber ||
+    getExtractedField(doc, 'vehicleNumber') ||
     doc.category === 'Vehicle' ||
     /(vehicle|car|bike|motor|puc|rc\b)/.test(text)
   ) {
@@ -23,7 +46,7 @@ function classifyAssetCategory(doc) {
 
 function isAssetRelevantDocument(doc) {
   if (!doc || doc.status === 'Archived') return false;
-  if (doc.extractedFields?.vehicleNumber) return true;
+  if (getExtractedField(doc, 'vehicleNumber')) return true;
   if (doc.category === 'Vehicle' || doc.category === 'Warranties') return true;
   const text = `${doc.docType || ''} ${doc.name || ''}`.toLowerCase();
   return /(vehicle|car|bike|puc|rc\b|warranty|appliance|laptop|property|lease|rent|deed|home\s*insurance)/.test(
@@ -45,25 +68,27 @@ export async function fetchUserAssets(token) {
     .filter(isAssetRelevantDocument)
     .map((doc) => {
       const category = classifyAssetCategory(doc);
-      const linked = Array.isArray(doc.relatedDocumentIds)
-        ? doc.relatedDocumentIds
-            .map((id) => docById.get(String(id)))
-            .filter(Boolean)
+      const linkedIds = Array.isArray(doc.relatedDocumentIds)
+        ? [...new Set(doc.relatedDocumentIds.map((id) => String(id).trim()).filter(Boolean))]
         : [];
-
       const relatedDocuments = [
         doc,
-        ...linked.filter((d) => d.id !== doc.id),
+        ...linkedIds
+          .filter((id) => id !== doc.id)
+          .map((id) => docById.get(id))
+          .filter(Boolean),
       ];
 
       const detailParts = [];
       if (doc.docType && doc.docType !== 'Other') {
         detailParts.push(doc.docType);
       }
-      if (doc.extractedFields?.vehicleNumber) {
-        detailParts.push(`Reg: ${doc.extractedFields.vehicleNumber}`);
-      } else if (doc.extractedFields?.documentNumber) {
-        detailParts.push(`Ref: ${doc.extractedFields.documentNumber}`);
+      const vehicleNumber = getExtractedField(doc, 'vehicleNumber');
+      const documentNumber = getExtractedField(doc, 'documentNumber');
+      if (vehicleNumber) {
+        detailParts.push(`Reg: ${vehicleNumber}`);
+      } else if (documentNumber) {
+        detailParts.push(`Ref: ${documentNumber}`);
       }
 
       return {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text } from 'react-native';
 import { theme } from '../theme';
+import { useLanguage, translateText } from '../context/LanguageContext';
 
 const COLOR_MAP = {
   primary: theme.colors.primaryText,
@@ -21,6 +22,7 @@ export default function AppText({
   style,
   ...props
 }) {
+  const { language } = useLanguage();
   const fontSize = theme.typography.fontSize[size] ?? theme.typography.fontSize.md;
   const lineHeight = theme.typography.lineHeight[size] ?? theme.typography.lineHeight.md;
   const fontWeight = theme.typography.fontWeight[weight] ?? theme.typography.fontWeight.regular;
@@ -40,7 +42,13 @@ export default function AppText({
       ]}
       {...props}
     >
-      {children}
+      {typeof children === 'string'
+        ? translateText(children, language)
+        : Array.isArray(children)
+          ? children.map((child, index) =>
+              typeof child === 'string' ? translateText(child, language) : child
+            )
+          : children}
     </Text>
   );
 }

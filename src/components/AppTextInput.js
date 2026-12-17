@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { theme } from '../theme';
 import AppText from './AppText';
+import { useLanguage } from '../context/LanguageContext';
 
 const AppTextInput = forwardRef(function AppTextInput(
   {
@@ -21,6 +22,7 @@ const AppTextInput = forwardRef(function AppTextInput(
   },
   ref
 ) {
+  const { t } = useLanguage();
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
@@ -47,7 +49,7 @@ const AppTextInput = forwardRef(function AppTextInput(
           ref={ref}
           value={value}
           onChangeText={onChangeText}
-          placeholder={placeholder}
+          placeholder={t(placeholder)}
           placeholderTextColor={theme.colors.mutedText}
           secureTextEntry={shouldHideText}
           editable={editable}

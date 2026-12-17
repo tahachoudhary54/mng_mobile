@@ -189,6 +189,10 @@ export default function SmartHelperScreen({ navigation }) {
         sender: 'assistant',
         text: reply.answer,
         sources: reply.sources,
+        requiresDocumentAccess: reply.requiresDocumentAccess,
+        followUps: reply.followUps,
+        structuredItems: reply.structuredItems,
+        actionCta: reply.actionCta,
       } });
     } catch (err) {
       if (err?.status === 401) {

@@ -106,6 +106,7 @@ export function buildEditableFieldsFromOcr(ocrData, fallbackTitle = '') {
     { key: 'documentNumber', label: 'Document Number', val: fields.documentNumber },
     { key: 'vehicleNumber', label: 'Vehicle Number', val: fields.vehicleNumber },
     { key: 'dateOfBirth', label: 'Date of Birth (YYYY-MM-DD)', val: fields.dateOfBirth },
+    { key: 'careOf', label: 'Care Of', val: fields.careOf },
     {
       key: 'age',
       label: 'Age',
@@ -131,6 +132,7 @@ export function buildEditableFieldsFromOcr(ocrData, fallbackTitle = '') {
     fields.documentNumber,
     fields.vehicleNumber,
     fields.dateOfBirth,
+    fields.careOf,
     fields.address,
     fields.expiryDate,
   ].filter((v) => v && String(v).trim() !== '').length;

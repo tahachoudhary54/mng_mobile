@@ -34,6 +34,7 @@ const EDITABLE_STANDARD_FIELDS = [
   { key: 'dateOfBirth', label: 'Date of Birth (YYYY-MM-DD)', placeholder: 'YYYY-MM-DD' },
   { key: 'age', label: 'Age', placeholder: 'Age' },
   { key: 'address', label: 'Address', placeholder: 'Printed address' },
+  { key: 'careOf', label: 'Care Of', placeholder: 'Care Of name' },
 ];
 
 export default function DocumentDetailsScreen({ navigation, route }) {
@@ -69,6 +70,23 @@ export default function DocumentDetailsScreen({ navigation, route }) {
     const initialFields = [];
 
     for (const spec of EDITABLE_STANDARD_FIELDS) {
+      if (spec.key === 'careOf') {
+        const careOfField = raw.careOf
+          ? { value: raw.careOf }
+          : (raw.customFields || []).find((field) =>
+              ['care of', 'careof', 'c/o'].includes(String(field?.name || '').trim().toLowerCase())
+            );
+        if (careOfField) {
+          initialFields.push({
+            key: 'careOf',
+            label: 'Care Of',
+            placeholder: spec.placeholder,
+            value: String(careOfField.value || ''),
+            isCustom: true,
+          });
+        }
+        continue;
+      }
       const val = raw[spec.key];
       if (val !== undefined && val !== null && String(val).trim() !== '') {
         initialFields.push({
@@ -83,7 +101,7 @@ export default function DocumentDetailsScreen({ navigation, route }) {
 
     if (Array.isArray(raw.customFields)) {
       raw.customFields.forEach((cf, idx) => {
-        if (cf?.name) {
+        if (cf?.name && !['care of', 'careof', 'c/o'].includes(String(cf.name).trim().toLowerCase())) {
           initialFields.push({
             key: `custom-${idx}-${cf.name}`,
             label: String(cf.name),
@@ -123,7 +141,7 @@ export default function DocumentDetailsScreen({ navigation, route }) {
         label: spec.label,
         placeholder: spec.placeholder,
         value: '',
-        isCustom: false,
+        isCustom: spec.key === 'careOf',
       },
     ]);
   };
@@ -163,6 +181,7 @@ export default function DocumentDetailsScreen({ navigation, route }) {
 
     const nextExtracted = {};
     EDITABLE_STANDARD_FIELDS.forEach((spec) => {
+      if (spec.key === 'careOf') return;
       const found = editFields.find((f) => f.key === spec.key);
       if (spec.key === 'age') {
         const num = found ? Number(found.value) : NaN;
@@ -172,8 +191,8 @@ export default function DocumentDetailsScreen({ navigation, route }) {
       }
     });
     nextExtracted.customFields = editFields
-      .filter((f) => f.isCustom && f.value.trim())
-      .map((f) => ({ name: f.label, value: f.value.trim() }));
+      .filter((f) => (f.isCustom || f.key === 'careOf') && f.value.trim())
+      .map((f) => ({ name: f.key === 'careOf' ? 'Care Of' : f.label, value: f.value.trim() }));
 
     setSavingEdit(true);
     try {

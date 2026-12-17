@@ -52,6 +52,7 @@ function formatExtractedFieldsList(fields) {
   const entries = [];
   const map = [
     ['fullName', 'Full Name'],
+    ['careOf', 'Care Of'],
     ['documentNumber', 'Document Number'],
     ['vehicleNumber', 'Vehicle Number'],
     ['dateOfBirth', 'Date of Birth'],
@@ -67,7 +68,13 @@ function formatExtractedFieldsList(fields) {
   if (Array.isArray(fields.customFields)) {
     for (const custom of fields.customFields) {
       if (custom?.name && custom?.value) {
-        entries.push({ label: String(custom.name), value: String(custom.value) });
+        const normalizedName = String(custom.name).trim().toLowerCase();
+        const isCareOf = ['care of', 'careof', 'c/o'].includes(normalizedName);
+        if (
+          fields.careOf &&
+          isCareOf
+        ) continue;
+        entries.push({ label: isCareOf ? 'Care Of' : String(custom.name), value: String(custom.value) });
       }
     }
   }
@@ -81,6 +88,7 @@ export function mapBackendDocument(doc, folderMap) {
     doc.fileName?.toLowerCase().endsWith('.pdf') ||
       doc.fileUrl?.toLowerCase().endsWith('.pdf')
   );
+  const previewUrl = doc.thumbnailUrl || doc.previewUrl || doc.imageUrl || (!isPdf ? doc.fileUrl : null);
   return {
     id,
     folderId,
@@ -93,6 +101,7 @@ export function mapBackendDocument(doc, folderMap) {
     expiryLabel: doc.expiryDate ? formatReadableDate(doc.expiryDate) : null,
     fileType: isPdf ? 'PDF' : 'IMAGE',
     fileUrl: doc.fileUrl || null,
+    previewUrl: previewUrl || null,
     confirmed: Boolean(doc.confirmed),
     extractedFields: formatExtractedFieldsList(doc.extractedFields),
   };
@@ -143,6 +152,7 @@ function buildNeedsAttention({ activeDocs, mismatches, folderMap }) {
       items.push({
         id: `expired-${mapped.id}`,
         priority: 0,
+        daysLeft: diffDays,
         name: mapped.name,
         category: mapped.category,
         deadline: `Expired ${mapped.expiryLabel}`,
@@ -158,6 +168,7 @@ function buildNeedsAttention({ activeDocs, mismatches, folderMap }) {
       items.push({
         id: `expiring-${mapped.id}`,
         priority: 1,
+        daysLeft: diffDays,
         name: mapped.name,
         category: mapped.category,
         deadline: `Due ${mapped.expiryLabel}`,
@@ -176,6 +187,7 @@ function buildNeedsAttention({ activeDocs, mismatches, folderMap }) {
       items.push({
         id: `unconfirmed-${mapped.id}`,
         priority: 2,
+        daysLeft: diffDays,
         name: mapped.name,
         category: mapped.category,
         deadline: mapped.expiryLabel ? `Expiry ${mapped.expiryLabel}` : 'No expiry date',
@@ -193,6 +205,7 @@ function buildNeedsAttention({ activeDocs, mismatches, folderMap }) {
     items.push({
       id: `mismatch-${mismatch.field}`,
       priority: 3,
+      daysLeft: rawMatch ? getDaysUntil(rawMatch.expiryDate) : null,
       name: `${mismatch.field} mismatch`,
       category: 'Consistency Check',
       deadline: `${mismatch.entries?.length || 2} records`,
@@ -203,7 +216,13 @@ function buildNeedsAttention({ activeDocs, mismatches, folderMap }) {
     });
   }
 
-  return items.sort((a, b) => a.priority - b.priority);
+  return items.sort((a, b) => {
+    const priorityOrder = a.priority - b.priority;
+    if (priorityOrder !== 0) return priorityOrder;
+    if (a.daysLeft === null) return b.daysLeft === null ? 0 : 1;
+    if (b.daysLeft === null) return -1;
+    return a.daysLeft - b.daysLeft;
+  });
 }
 
 function buildUpcomingDates({ activeDocs, expiryReminders, folderMap }) {

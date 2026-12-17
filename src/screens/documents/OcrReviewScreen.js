@@ -24,6 +24,7 @@ const STANDARD_OPTIONAL_FIELDS = [
   { key: 'documentNumber', label: 'Document Number' },
   { key: 'vehicleNumber', label: 'Vehicle Number' },
   { key: 'dateOfBirth', label: 'Date of Birth (YYYY-MM-DD)' },
+  { key: 'careOf', label: 'Care Of' },
   { key: 'age', label: 'Age' },
   { key: 'address', label: 'Address' },
 ];
@@ -117,7 +118,10 @@ export default function OcrReviewScreen({ navigation, route }) {
 
   const availableStandardFields = useMemo(() => {
     const existingKeys = new Set(fields.map((f) => f.key));
-    return STANDARD_OPTIONAL_FIELDS.filter((s) => !existingKeys.has(s.key));
+    const existingLabels = new Set(fields.map((f) => String(f.label || '').trim().toLowerCase()));
+    return STANDARD_OPTIONAL_FIELDS.filter(
+      (s) => !existingKeys.has(s.key) && !existingLabels.has(s.label.toLowerCase())
+    );
   }, [fields]);
 
   const handleFieldChange = (key, value) => {
@@ -204,8 +208,8 @@ export default function OcrReviewScreen({ navigation, route }) {
     try {
       const folderMap = new Map(folders.map((f) => [f.id, f.name]));
       const customFields = fields
-        .filter((f) => f.isCustom && String(f.value || '').trim())
-        .map((f) => ({ name: f.label, value: String(f.value).trim() }));
+        .filter((f) => (f.isCustom || f.key === 'careOf') && String(f.value || '').trim())
+        .map((f) => ({ name: f.key === 'careOf' ? 'Care Of' : f.label, value: String(f.value).trim() }));
 
       const created = await uploadAndSaveDocument(token, {
         file,

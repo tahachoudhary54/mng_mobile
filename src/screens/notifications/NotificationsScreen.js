@@ -642,33 +642,33 @@ export default function NotificationsScreen({ navigation }) {
                   />
                 </View>
                 <View style={styles.prefInfo}>
-                  <View style={styles.premiumRow}>
-                    <AppText size="sm" weight="semibold" color="navy">
-                      WhatsApp Reminders
-                    </AppText>
-                    <View style={styles.premiumBadge}>
-                      <AppText size="xs" weight="bold" color="brand">
-                        Premium
-                      </AppText>
-                    </View>
-                  </View>
+                  <AppText size="sm" weight="semibold" color="navy">
+                    WhatsApp Reminders
+                  </AppText>
                   <AppText size="xs" color="secondary">
                     Receive reminders through WhatsApp.
                   </AppText>
                 </View>
-                <View
-                  style={[
-                    styles.statusPill,
-                    !isPremium && styles.statusPillMuted,
-                  ]}
-                >
-                  <AppText
-                    size="xs"
-                    weight="semibold"
-                    color={isPremium ? 'brand' : 'muted'}
+                <View style={styles.whatsappBadges}>
+                  <View style={styles.premiumBadge}>
+                    <AppText size="xs" weight="bold" color="brand">
+                      Premium
+                    </AppText>
+                  </View>
+                  <View
+                    style={[
+                      styles.statusPill,
+                      !isPremium && styles.statusPillMuted,
+                    ]}
                   >
-                    {isPremium ? 'Available' : 'Locked'}
-                  </AppText>
+                    <AppText
+                      size="xs"
+                      weight="semibold"
+                      color={isPremium ? 'brand' : 'muted'}
+                    >
+                      {isPremium ? 'Available' : 'Locked'}
+                    </AppText>
+                  </View>
                 </View>
               </View>
 
@@ -995,6 +995,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 11,
   },
+  whatsappBadges: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 5,
+    marginLeft: 8,
+  },
   rowDivider: {
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
@@ -1010,6 +1016,7 @@ const styles = StyleSheet.create({
   },
   prefInfo: {
     flex: 1,
+    minWidth: 0,
     marginRight: 8,
   },
   premiumRow: {
@@ -1017,13 +1024,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
+  premiumInfoRow: {
+    flexWrap: 'wrap',
+    flexShrink: 1,
+    rowGap: 4,
+  },
+  premiumInfoTitle: {
+    flexShrink: 1,
+  },
   premiumBadge: {
+    flexShrink: 0,
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 6,
     backgroundColor: theme.colors.lightBlue,
   },
   statusPill: {
+    flexShrink: 0,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,

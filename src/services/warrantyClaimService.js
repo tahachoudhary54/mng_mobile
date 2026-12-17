@@ -19,7 +19,7 @@ export const CLAIM_STATUSES = [
 ];
 
 const WARRANTY_DOC_PATTERN =
-  /(warranty|guarantee|appliance|electronics|laptop|phone|tv|ac\b|fridge|refrigerator|washing\s*machine|invoice|bill|receipt)/i;
+  /\b(?:warranty|guarantee|appliance|electronics|laptop|phone|tv|ac|fridge|refrigerator|washing\s*machine)\b/i;
 
 const ALLOWED_ATTACHMENT_MIME_TYPES = new Set([
   'image/jpeg',
@@ -33,12 +33,15 @@ export function isWarrantyEligibleDocument(doc) {
   if (!doc) return false;
   const status = String(doc.status || '').toLowerCase();
   if (status === 'archived') return false;
-  const docType = String(doc.docType || doc.category || '');
+  const docType = String(doc.docType || '').toLowerCase();
+  const category = String(doc.category || '').toLowerCase();
   const title = String(doc.title || doc.name || '');
   return (
-    docType === 'Warranty' ||
-    docType === 'Warranties' ||
-    WARRANTY_DOC_PATTERN.test(`${title} ${docType}`)
+    docType === 'warranty' ||
+    docType === 'warranties' ||
+    category === 'warranty' ||
+    category === 'warranties' ||
+    WARRANTY_DOC_PATTERN.test(`${title} ${docType} ${category}`)
   );
 }
 

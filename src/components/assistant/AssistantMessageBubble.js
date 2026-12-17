@@ -43,8 +43,14 @@ export default function AssistantMessageBubble({
           </View>
           {!message.isError ? (
             <View style={styles.contextPill}>
-              <AppText size="xs" weight="medium" color={hasSources || message.sourceRef ? 'brand' : 'secondary'}>
-                {hasSources || message.sourceRef ? 'From your records' : 'General guidance'}
+              <AppText
+                size="xs"
+                weight="medium"
+                color={hasSources || message.sourceRef || message.requiresDocumentAccess ? 'brand' : 'secondary'}
+              >
+                {hasSources || message.sourceRef || message.requiresDocumentAccess
+                  ? 'From your records'
+                  : 'General guidance'}
               </AppText>
             </View>
           ) : null}

@@ -15,13 +15,11 @@ import {
   AppText,
   DashboardSkeleton,
   FadeSlideIn,
+  LanguagePicker,
   PrimaryButton,
   ScreenContainer,
 } from '../../components';
-import {
-  ONBOARDING_STEPS,
-  QUICK_ACCESS_ITEMS,
-} from '../../constants/dashboardConfig';
+import { ONBOARDING_STEPS } from '../../constants/dashboardConfig';
 import { useAuth } from '../../context/AuthContext';
 import { fetchDashboardData } from '../../services/dashboardService';
 import { theme } from '../../theme';
@@ -83,6 +81,7 @@ export default function DashboardScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const inFlightRef = useRef(false);
+  const dashboardRef = useRef(null);
 
   const loadDashboard = useCallback(
     async ({ silent = false } = {}) => {
@@ -92,6 +91,7 @@ export default function DashboardScreen({ navigation }) {
       setError('');
       try {
         const data = await fetchDashboardData(token);
+        dashboardRef.current = data;
         setDashboard(data);
       } catch (err) {
         if (err?.status === 401 || err?.status === 403) {
@@ -110,6 +110,7 @@ export default function DashboardScreen({ navigation }) {
 
   useEffect(() => {
     if (!token) {
+      dashboardRef.current = null;
       setDashboard(null);
       setError('');
       setLoading(false);
@@ -119,9 +120,9 @@ export default function DashboardScreen({ navigation }) {
   useFocusEffect(
     useCallback(() => {
       if (token) {
-        loadDashboard({ silent: Boolean(dashboard) });
+        loadDashboard({ silent: Boolean(dashboardRef.current) });
       }
-    }, [token, loadDashboard, dashboard])
+    }, [token, loadDashboard])
   );
 
   const handleRefresh = () => {
@@ -187,10 +188,6 @@ export default function DashboardScreen({ navigation }) {
   const statColumns = isTablet ? 4 : 2;
   const statTileWidth = Math.floor(
     (contentWidth - 10 * (statColumns - 1)) / statColumns
-  );
-  const quickColumns = isWide ? 5 : isTablet ? 3 : 2;
-  const quickTileWidth = Math.floor(
-    (contentWidth - 10 * (quickColumns - 1)) / quickColumns
   );
   const isNewUser = Boolean(dashboard?.isNewUser);
   const overviewItems = dashboard?.overview || [];
@@ -260,6 +257,8 @@ export default function DashboardScreen({ navigation }) {
                 {alertCount} {alertCount === 1 ? 'Alert' : 'Alerts'}
               </AppText>
             </Pressable>
+
+            <LanguagePicker />
 
             <Pressable
               onPress={() => navigation.navigate('Profile')}
@@ -546,50 +545,7 @@ export default function DashboardScreen({ navigation }) {
           </FadeSlideIn>
         ) : null}
 
-        {/* F. Quick Access (Compact Navigation Tiles) */}
-        <View style={styles.section}>
-          <AppText size="sm" weight="bold" color="navy" style={styles.sectionHeading}>
-            Quick Access
-          </AppText>
-          <View style={styles.quickGrid}>
-            {QUICK_ACCESS_ITEMS.map((item) => (
-              <Pressable
-                key={item.id}
-                onPress={() => navigation.navigate(item.targetTab)}
-                style={({ pressed }) => [
-                  styles.quickTile,
-                  { width: quickTileWidth },
-                  pressed && styles.tilePressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={item.title}
-              >
-                <View style={styles.quickIconBadge}>
-                  <Ionicons
-                    name={item.icon}
-                    size={17}
-                    color={theme.colors.primaryBlue}
-                  />
-                </View>
-                <View style={styles.quickTextWrap}>
-                  <AppText
-                    size="sm"
-                    weight="semibold"
-                    color="navy"
-                    numberOfLines={1}
-                  >
-                    {item.title}
-                  </AppText>
-                  <AppText size="xs" color="secondary" numberOfLines={1}>
-                    {item.subtitle}
-                  </AppText>
-                </View>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-
-        {/* G. Minimal Closing Message */}
+        {/* F. Minimal Closing Message */}
         <View style={styles.footer}>
           <AppText size="xs" color="muted" align="center">
             MngWell · Know what matters. Do what&apos;s next.
@@ -641,9 +597,9 @@ function UpcomingDatesSection({ items, isNewUser, onViewCalendar, onOpenDoc }) {
                 pressed && styles.rowPressed,
               ]}
             >
-              {item.document?.fileType === 'IMAGE' && item.document?.fileUrl ? (
+              {item.document?.previewUrl || (item.document?.fileType === 'IMAGE' && item.document?.fileUrl) ? (
                 <Image
-                  source={{ uri: item.document.fileUrl }}
+                  source={{ uri: item.document.previewUrl || item.document.fileUrl }}
                   style={styles.upcomingThumb}
                   resizeMode="cover"
                 />
@@ -1002,37 +958,6 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   emptyUpcomingText: {
-    flex: 1,
-  },
-  quickGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  quickTile: {
-    width: '48.4%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: theme.colors.white,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-  },
-  quickTileTablet: {
-    width: '32%',
-  },
-  quickIconBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: theme.colors.lightBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickTextWrap: {
     flex: 1,
   },
   tilePressed: {

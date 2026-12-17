@@ -51,6 +51,19 @@ export async function askAssistant(token, question, aiToken = null) {
   return {
     answer,
     sources: mapAssistantSources(data?.sources),
+    requiresDocumentAccess: Boolean(data?.requiresDocumentAccess),
+    followUps: Array.isArray(data?.followUps)
+      ? data.followUps.filter((item) => typeof item === 'string' && item.trim())
+      : [],
+    structuredItems: Array.isArray(data?.structuredItems)
+      ? data.structuredItems.filter(
+          (item) => item && typeof item.label === 'string' && typeof item.detail === 'string'
+        )
+      : [],
+    actionCta:
+      data?.actionCta && typeof data.actionCta.label === 'string'
+        ? data.actionCta
+        : null,
   };
 }
 

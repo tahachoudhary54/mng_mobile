@@ -12,7 +12,7 @@ import AppText from './AppText';
 import { useReducedMotion } from './MotionPrimitives';
 
 const SPLASH_NAVY = '#061331';
-const LOGO_ASPECT_RATIO = 682 / 1024;
+const LOGO_ASPECT_RATIO = 504 / 696;
 
 export default function StartupScreen({ exiting = false, style }) {
   const { width } = useWindowDimensions();
@@ -126,7 +126,7 @@ export default function StartupScreen({ exiting = false, style }) {
             }}
           >
             <Image
-              source={require('../../assets/logo.jpg')}
+              source={require('../../assets/logo-transparent.png')}
               resizeMode="contain"
               style={[
                 styles.logoImage,
@@ -188,7 +188,6 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   logoImage: {
-    borderRadius: 20,
   },
   brandBlock: {
     alignItems: 'center',

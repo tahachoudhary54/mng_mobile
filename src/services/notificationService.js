@@ -35,6 +35,9 @@ function formatDateLabel(dateValue) {
 function buildExpiryDescription(item) {
   const daysLeft = Number(item.daysLeft);
   const expiryLabel = formatDateLabel(item.expiryDate) || item.expiryDate;
+  if (!Number.isFinite(daysLeft)) {
+    return expiryLabel ? `Expires on ${expiryLabel}.` : 'Upcoming expiry reminder.';
+  }
   if (daysLeft === 0) {
     return `Expires today (${expiryLabel}). Review renewal steps if needed.`;
   }
@@ -150,7 +153,17 @@ export async function fetchNotifications(token) {
     });
   }
 
-  items.sort((a, b) => b.sortTime - a.sortTime);
+  items.sort((a, b) => {
+    const aIsReminder = a.category === 'Reminders';
+    const bIsReminder = b.category === 'Reminders';
+    if (aIsReminder !== bIsReminder) return aIsReminder ? -1 : 1;
+
+    const aTime = aIsReminder ? a.sortTime || Number.MAX_SAFE_INTEGER : a.sortTime;
+    const bTime = bIsReminder ? b.sortTime || Number.MAX_SAFE_INTEGER : b.sortTime;
+    const dateOrder = aIsReminder ? aTime - bTime : bTime - aTime;
+    if (dateOrder !== 0) return dateOrder;
+    return String(a.id).localeCompare(String(b.id));
+  });
   return items;
 }
 
