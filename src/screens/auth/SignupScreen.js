@@ -63,11 +63,10 @@ export default function SignupScreen({ navigation }) {
       nextErrors.email = 'Please enter a valid email address.';
     }
 
-    const phoneDigits = trimmedPhone.replace(/\D/g, '');
     if (!trimmedPhone) {
       nextErrors.phone = 'Phone number is required.';
-    } else if (!/^[+\d\s().-]+$/.test(trimmedPhone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
-      nextErrors.phone = 'Please enter a valid phone number.';
+    } else if (!/^\d{10}$/.test(trimmedPhone)) {
+      nextErrors.phone = 'Phone number must be exactly 10 digits.';
     }
 
     if (!password) {
@@ -198,11 +197,12 @@ export default function SignupScreen({ navigation }) {
               label="Phone Number"
               value={phone}
               onChangeText={(text) => {
-                setPhone(text);
+                setPhone(text.replace(/\D/g, '').slice(0, 10));
                 clearError('phone');
               }}
-              placeholder="+1 234 567 8900"
-              keyboardType="phone-pad"
+              placeholder="Enter 10-digit phone number"
+              keyboardType="number-pad"
+              maxLength={10}
               autoComplete="tel"
               returnKeyType="next"
               onSubmitEditing={() => passwordRef.current?.focus()}

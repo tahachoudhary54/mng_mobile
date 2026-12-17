@@ -26,6 +26,14 @@ function buildErrorForStatus(status, data) {
       { status: 413, code: 'PAYLOAD_TOO_LARGE', data }
     );
   }
+  if (status === 429) {
+    const retryAfter = data?.retryAfterSeconds ? Number(data.retryAfterSeconds) : null;
+    return new ApiError(
+      data?.error ||
+        `Too many requests. Please wait${retryAfter ? ` ${retryAfter}s` : ' a moment'} and try again.`,
+      { status: 429, code: 'RATE_LIMIT_EXCEEDED', data }
+    );
+  }
   return new ApiError(
     data?.error || `Request failed with status ${status}.`,
     {

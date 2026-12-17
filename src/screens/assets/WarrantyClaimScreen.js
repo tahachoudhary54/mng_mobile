@@ -32,7 +32,10 @@ import {
   updateWarrantyClaim,
   uploadSupportingAttachment,
 } from '../../services/warrantyClaimService';
+import { createActionCooldown, isValidIsoDate } from '../../utils/validation';
 import { theme } from '../../theme';
+
+const canTriggerAiAction = createActionCooldown(2000);
 
 const STEPS = [
   { key: 'details', label: '1. Product & Issue' },
@@ -283,6 +286,18 @@ export default function WarrantyClaimScreen({ navigation, route }) {
       Alert.alert('Select Product', 'Please select a warranty product first.');
       return;
     }
+    if (purchaseDate && !isValidIsoDate(purchaseDate)) {
+      setError('Purchase date must be in YYYY-MM-DD format.');
+      return;
+    }
+    if (String(issueDescription || '').length > 4000) {
+      setError('Issue description must be 4000 characters or fewer.');
+      return;
+    }
+    if (!canTriggerAiAction()) {
+      setError('Please wait a moment before running another AI assessment.');
+      return;
+    }
     setAssessing(true);
     setError('');
     try {
@@ -319,6 +334,14 @@ export default function WarrantyClaimScreen({ navigation, route }) {
   const handleGenerateLetter = async () => {
     if (!selectedDocId) {
       Alert.alert('Select Product', 'Please select a warranty product first.');
+      return;
+    }
+    if (purchaseDate && !isValidIsoDate(purchaseDate)) {
+      setError('Purchase date must be in YYYY-MM-DD format.');
+      return;
+    }
+    if (!canTriggerAiAction()) {
+      setError('Please wait a moment before generating another claim letter.');
       return;
     }
     setGeneratingLetter(true);
