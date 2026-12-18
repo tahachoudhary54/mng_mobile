@@ -27,9 +27,31 @@ export function mapAssistantSources(rawSources) {
 }
 
 /**
- * Send a user question to the stateless MngWell Smart Helper endpoint.
+ * Keep the recent conversation context in the same format accepted by the
+ * website and backend. This context helps resolve follow-up wording; it is
+ * never treated as document access authorization.
  */
-export async function askAssistant(token, question, aiToken = null) {
+export function mapAssistantHistory(rawHistory) {
+  if (!Array.isArray(rawHistory)) return [];
+
+  return rawHistory
+    .filter((message) =>
+      message &&
+      (message.role === 'user' || message.role === 'assistant') &&
+      typeof message.content === 'string' &&
+      message.content.trim()
+    )
+    .slice(-12)
+    .map((message) => ({
+      role: message.role,
+      content: message.content.trim().slice(0, message.role === 'user' ? 600 : 1200),
+    }));
+}
+
+/**
+ * Send a user question and recent in-memory context to the shared MngWell AI.
+ */
+export async function askAssistant(token, question, aiToken = null, history = []) {
   const trimmed = typeof question === 'string' ? question.trim() : '';
   if (!trimmed) {
     throw new Error('Please enter a question before sending.');
@@ -37,7 +59,7 @@ export async function askAssistant(token, question, aiToken = null) {
 
   const data = await apiRequest(ASSISTANT_ENDPOINTS.ASK, {
     method: 'POST',
-    body: { question: trimmed },
+    body: { question: trimmed, history: mapAssistantHistory(history) },
     token,
     headers: aiToken ? { 'X-Security-Token': aiToken } : {},
     timeoutMs: ASSISTANT_TIMEOUT_MS,

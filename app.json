@@ -31,6 +31,14 @@
     "plugins": [
       "expo-secure-store",
       [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "MngWell uses your microphone to turn your spoken question into text.",
+          "speechRecognitionPermission": "MngWell uses speech recognition to transcribe your question for Smart Helper.",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "MngWell accesses your photos so you can upload document images.",

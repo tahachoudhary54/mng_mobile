@@ -50,6 +50,32 @@ function formatSessionTime(seconds) {
   return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
 }
 
+function buildAssistantHistory(messages, currentQuestion, omitCurrentQuestion = false) {
+  let historyMessages = Array.isArray(messages) ? [...messages] : [];
+  if (omitCurrentQuestion) {
+    for (let index = historyMessages.length - 1; index >= 0; index -= 1) {
+      const message = historyMessages[index];
+      if (message.sender === 'user' && message.text?.trim() === currentQuestion) {
+        historyMessages.splice(index, 1);
+        break;
+      }
+    }
+  }
+
+  return historyMessages
+    .filter((message) =>
+      (message.sender === 'user' || message.sender === 'assistant') &&
+      !message.isError &&
+      typeof message.text === 'string' &&
+      message.text.trim()
+    )
+    .slice(-12)
+    .map((message) => ({
+      role: message.sender,
+      content: message.text.trim().slice(0, message.sender === 'user' ? 600 : 1200),
+    }));
+}
+
 export default function SmartHelperScreen({ navigation }) {
   const { token, user, logout } = useAuth();
   const { width } = useWindowDimensions();
@@ -161,6 +187,15 @@ export default function SmartHelperScreen({ navigation }) {
       dispatchConversation({ type: 'new', conversation });
     }
 
+    const conversationForHistory = conversations.find(
+      (conversation) => conversation.id === conversationId
+    );
+    const history = buildAssistantHistory(
+      conversationForHistory?.messages,
+      trimmed,
+      Boolean(retryMessageId) || !appendUserMessage
+    );
+
     if (retryMessageId) {
       dispatchConversation({ type: 'remove-message', conversationId, messageId: retryMessageId });
     } else if (appendUserMessage) {
@@ -183,7 +218,7 @@ export default function SmartHelperScreen({ navigation }) {
         requestSession = currentUserId ? await getStoredAiSession(currentUserId) : null;
         setAiSession(requestSession);
       }
-      const reply = await askAssistant(token, trimmed, requestSession?.token || null);
+      const reply = await askAssistant(token, trimmed, requestSession?.token || null, history);
       dispatchConversation({ type: 'append', conversationId, message: {
         id: `ast-${Date.now()}`,
         sender: 'assistant',
@@ -567,6 +602,9 @@ export default function SmartHelperScreen({ navigation }) {
               data={messages}
               keyExtractor={(item) => item.id}
               contentContainerStyle={styles.listContent}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+              showsVerticalScrollIndicator={false}
               onContentSizeChange={() => {
                 if (messages.length > 0) {
                   listRef.current?.scrollToEnd({ animated: true });
