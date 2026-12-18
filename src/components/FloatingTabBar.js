@@ -8,6 +8,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { theme } from '../theme';
 import AppText from './AppText';
@@ -210,6 +211,8 @@ export default function FloatingTabBar({
 
   const currentRoute = state.routes[state.index];
   const currentRouteName = currentRoute?.name;
+  const focusedNestedRouteName = getFocusedRouteNameFromRoute(currentRoute);
+  const isFamilyGroupScreen = currentRouteName === 'Documents' && focusedNestedRouteName === 'FamilyGroup';
   const bottomOffset = Math.max(insets.bottom, 10);
   const horizontalMargin = width >= 700 ? Math.max(24, (width - 540) / 2) : 14;
   const wrapperWidth = width - horizontalMargin * 2;
@@ -233,6 +236,10 @@ export default function FloatingTabBar({
     : menuCenterY + 116 + 26 > menuBottomLimit
       ? menuBottomLimit - (menuCenterY + 116 + 26)
       : 0;
+
+  useEffect(() => {
+    if (isFamilyGroupScreen) setQuickAccessOpen(false);
+  }, [isFamilyGroupScreen]);
 
   const handlePress = (item) => {
     if (item.key === 'Documents') {
@@ -280,6 +287,7 @@ export default function FloatingTabBar({
         },
       ]}
     >
+      {!isFamilyGroupScreen && <>
       <View
         pointerEvents={quickAccessOpen ? 'box-none' : 'none'}
         accessibilityElementsHidden={!quickAccessOpen}
@@ -367,6 +375,7 @@ export default function FloatingTabBar({
           />
         </View>
       </Animated.View>
+      </>}
 
       <View style={[styles.bar, { bottom: bottomOffset }]}>
         {BAR_ITEMS.map((item) => {

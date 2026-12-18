@@ -103,6 +103,11 @@ export function buildEditableFieldsFromOcr(ocrData, fallbackTitle = '') {
   const optionalSpecs = [
     { key: 'expiryDate', label: 'Expiry Date (YYYY-MM-DD)', val: fields.expiryDate },
     { key: 'fullName', label: 'Full Name', val: fields.fullName },
+    { key: 'fatherName', label: "Father's Name", val: fields.fatherName },
+    { key: 'motherName', label: "Mother's Name", val: fields.motherName },
+    { key: 'mobileNumber', label: 'Mobile Number', val: fields.mobileNumber },
+    { key: 'email', label: 'Email', val: fields.email },
+    { key: 'gender', label: 'Gender', val: fields.gender },
     { key: 'documentNumber', label: 'Document Number', val: fields.documentNumber },
     { key: 'vehicleNumber', label: 'Vehicle Number', val: fields.vehicleNumber },
     { key: 'dateOfBirth', label: 'Date of Birth (YYYY-MM-DD)', val: fields.dateOfBirth },
@@ -129,6 +134,11 @@ export function buildEditableFieldsFromOcr(ocrData, fallbackTitle = '') {
 
   const extractedCount = [
     fields.fullName,
+    fields.fatherName,
+    fields.motherName,
+    fields.mobileNumber,
+    fields.email,
+    fields.gender,
     fields.documentNumber,
     fields.vehicleNumber,
     fields.dateOfBirth,
@@ -169,6 +179,7 @@ export async function uploadAndSaveDocument(
     fieldValues,
     customFields = [],
     folderMap = new Map(),
+    identityGroup = { relation: 'unknown' },
   }
 ) {
   const formData = new FormData();
@@ -177,6 +188,7 @@ export async function uploadAndSaveDocument(
   }
   formData.append('title', String(title || '').trim());
   formData.append('docType', String(docType || 'Other').trim() || 'Other');
+  formData.append('identityGroup', JSON.stringify(identityGroup));
   if (folderId) {
     formData.append('folderId', String(folderId));
   }
@@ -184,6 +196,11 @@ export async function uploadAndSaveDocument(
     formData.append('expiryDate', String(expiryDate).trim());
   }
   if (fieldValues.fullName) formData.append('fullName', fieldValues.fullName.trim());
+  if (fieldValues.fatherName) formData.append('fatherName', fieldValues.fatherName.trim());
+  if (fieldValues.motherName) formData.append('motherName', fieldValues.motherName.trim());
+  if (fieldValues.mobileNumber) formData.append('mobileNumber', fieldValues.mobileNumber.trim());
+  if (fieldValues.email) formData.append('email', fieldValues.email.trim());
+  if (fieldValues.gender) formData.append('gender', fieldValues.gender.trim());
   if (fieldValues.address) formData.append('address', fieldValues.address.trim());
   if (fieldValues.vehicleNumber) {
     formData.append('vehicleNumber', fieldValues.vehicleNumber.trim());

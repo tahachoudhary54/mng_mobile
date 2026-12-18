@@ -1,4 +1,4 @@
-export const API_BASE_URL = 'https://api.mngwell.xyz';
+export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://api.mngwell.xyz';
 
 export const REQUEST_TIMEOUT_MS = 15000;
 
@@ -23,6 +23,7 @@ export const DASHBOARD_ENDPOINTS = {
 
 export const DOCUMENT_ENDPOINTS = {
   LIST: '/api/documents',
+  DETAIL: (id) => `/api/documents/${id}`,
   OCR: '/api/documents/ocr',
   CREATE: '/api/documents',
   CONFIRM: (id) => `/api/documents/${id}/confirm`,
@@ -44,6 +45,14 @@ export const FOLDER_ENDPOINTS = {
 
 export const ASSISTANT_ENDPOINTS = {
   ASK: '/api/assistant/ask',
+};
+
+export const CONSISTENCY_ENDPOINTS = {
+  REPORT: '/api/consistency',
+  ASSIGN_IDENTITY: (documentId) => `/api/consistency/documents/${encodeURIComponent(documentId)}/identity`,
+  RESOLVE: '/api/consistency/resolutions',
+  REOPEN: (resolutionId) => `/api/consistency/resolutions/${encodeURIComponent(resolutionId)}/reopen`,
+  CORRECT_OCR: (documentId) => `/api/consistency/documents/${encodeURIComponent(documentId)}/correct-ocr`,
 };
 
 export const SECURITY_ENDPOINTS = {

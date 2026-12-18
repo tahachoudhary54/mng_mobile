@@ -155,9 +155,12 @@ export function mapBackendDocument(rawDoc, folderMap = new Map()) {
     fileType: isPdf ? 'PDF' : 'IMAGE',
     fileName: rawDoc.fileName || null,
     fileUrl: rawDoc.fileUrl || null,
+    sharedReadOnly: Boolean(rawDoc.sharedReadOnly),
+    sharedBy: rawDoc.sharedBy || '',
     relatedDocumentIds: Array.isArray(rawDoc.relatedDocumentIds)
       ? rawDoc.relatedDocumentIds.map(String)
       : [],
+    identityGroup: rawDoc.identityGroup || { id: 'unknown', relation: 'unknown', label: 'Unassigned', status: 'unknown' },
     extractedFields,
     rawExtractedFields: rawDoc.extractedFields || {},
     searchableText,
@@ -202,6 +205,15 @@ export async function fetchDocumentsAndFolders(token) {
   };
 }
 
+export async function fetchDocumentById(token, documentId, folderName = '') {
+  if (!token) throw new ApiError('Authentication required.', { status: 401 });
+  const response = await apiRequest(DOCUMENT_ENDPOINTS.DETAIL(documentId), { token });
+  const rawDoc = response?.document;
+  if (!rawDoc) throw new ApiError('Document not found.', { status: 404 });
+  const folderMap = new Map([[String(rawDoc.folderId || ''), folderName || 'Personal Folder']]);
+  return mapBackendDocument(rawDoc, folderMap);
+}
+
 export async function fetchFoldersList(token) {
   if (!token) {
     throw new ApiError('Authentication required.', { status: 401 });
@@ -242,7 +254,7 @@ export async function deleteFolder(token, folderId) {
 export async function updateDocumentDetails(
   token,
   documentId,
-  { title, expiryDate, extractedFields },
+  { title, expiryDate, extractedFields, identityGroup },
   folderMap = new Map()
 ) {
   const res = await apiRequest(DOCUMENT_ENDPOINTS.CONFIRM(documentId), {
@@ -252,6 +264,7 @@ export async function updateDocumentDetails(
       title,
       expiryDate: expiryDate || null,
       extractedFields,
+      ...(identityGroup ? { identityGroup } : {}),
     },
   });
   return mapBackendDocument(res.document, folderMap);

@@ -344,7 +344,7 @@ export default function DashboardScreen({ navigation }) {
                 Needs Attention
               </AppText>
               {attentionItems.length > 1 ? (
-                <Pressable onPress={() => navigation.navigate('Documents')} hitSlop={8}>
+                <Pressable onPress={() => navigation.navigate('NeedsAttention', { items: attentionItems })} hitSlop={8} accessibilityRole="button" accessibilityLabel={`View all ${attentionItems.length} items needing attention`}>
                   <AppText size="xs" weight="semibold" color="brand">
                     View All ({attentionItems.length})
                   </AppText>
@@ -488,6 +488,17 @@ export default function DashboardScreen({ navigation }) {
             </FadeSlideIn>
           ) : null}
         </View>
+
+        <Pressable
+          onPress={() => navigation.navigate('Documents', { screen: 'Consistency' })}
+          style={({ pressed }) => [styles.documentCheckButton, pressed && styles.documentCheckButtonPressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Open document mismatch review"
+        >
+          <Ionicons name="shield-checkmark" size={17} color={theme.colors.white} />
+          <AppText size="sm" weight="bold" color="inverse">Mismatch Documents</AppText>
+          <Ionicons name="arrow-forward" size={15} color={theme.colors.white} />
+        </Pressable>
 
         {/* D. Overview (Compact Secondary Stats) */}
         <FadeSlideIn delay={50} offset={8} style={styles.section}>
@@ -698,6 +709,25 @@ const styles = StyleSheet.create({
   },
   welcomeBlock: {
     marginBottom: 18,
+  },
+  documentCheckButton: {
+    alignSelf: 'flex-start',
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    marginTop: 0,
+    marginBottom: 18,
+    borderRadius: 22,
+    backgroundColor: theme.colors.primaryBlue,
+    borderWidth: 1,
+    borderColor: '#174BC7',
+    ...theme.shadows.subtle,
+  },
+  documentCheckButtonPressed: {
+    backgroundColor: theme.colors.secondaryBlue,
+    transform: [{ scale: 0.98 }],
   },
   greetingText: {
     fontSize: 22,

@@ -11,6 +11,7 @@ import {
   SecondaryButton,
 } from '../../components';
 import ExtractedFieldInput from '../../components/documents/ExtractedFieldInput';
+import IdentityPersonPicker from '../../components/documents/IdentityPersonPicker';
 import { useAuth } from '../../context/AuthContext';
 import { createFolder, fetchFoldersList, notifyDocumentsChanged } from '../../services/documentsService';
 import { fetchNotifications, fetchReminders, updateDocumentReminders } from '../../services/notificationService';
@@ -21,12 +22,21 @@ import { theme } from '../../theme';
 const STANDARD_OPTIONAL_FIELDS = [
   { key: 'expiryDate', label: 'Expiry Date (YYYY-MM-DD)' },
   { key: 'fullName', label: 'Full Name' },
+  { key: 'fatherName', label: "Father's Name" },
+  { key: 'motherName', label: "Mother's Name" },
+  { key: 'mobileNumber', label: 'Mobile Number' },
+  { key: 'email', label: 'Email' },
+  { key: 'gender', label: 'Gender' },
   { key: 'documentNumber', label: 'Document Number' },
   { key: 'vehicleNumber', label: 'Vehicle Number' },
   { key: 'dateOfBirth', label: 'Date of Birth (YYYY-MM-DD)' },
   { key: 'careOf', label: 'Care Of' },
   { key: 'age', label: 'Age' },
   { key: 'address', label: 'Address' },
+];
+const IDENTITY_RELATIONS = [
+  ['unknown', 'Ask later'], ['self', 'Self'], ['father', 'Father'], ['mother', 'Mother'],
+  ['brother', 'Brother'], ['sister', 'Sister'], ['other', 'Other'],
 ];
 
 export default function OcrReviewScreen({ navigation, route }) {
@@ -47,6 +57,8 @@ export default function OcrReviewScreen({ navigation, route }) {
   const [selectedFolderId, setSelectedFolderId] = useState(
     documentInfo?.folderId || folders[0]?.id || ''
   );
+  const [identityRelation, setIdentityRelation] = useState('unknown');
+  const [identityPersonId, setIdentityPersonId] = useState('new');
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -219,6 +231,11 @@ export default function OcrReviewScreen({ navigation, route }) {
         expiryDate: expiryValue,
         fieldValues: {
           fullName: getFieldValue('fullName'),
+          fatherName: getFieldValue('fatherName'),
+          motherName: getFieldValue('motherName'),
+          mobileNumber: getFieldValue('mobileNumber'),
+          email: getFieldValue('email'),
+          gender: getFieldValue('gender'),
           documentNumber: getFieldValue('documentNumber'),
           vehicleNumber: getFieldValue('vehicleNumber'),
           dateOfBirth: dobValue,
@@ -227,6 +244,12 @@ export default function OcrReviewScreen({ navigation, route }) {
         },
         customFields,
         folderMap,
+        identityGroup: {
+          relation: identityRelation,
+          ...(['brother', 'sister', 'other'].includes(identityRelation)
+            ? identityPersonId === 'new' ? { createPerson: true } : { personId: identityPersonId }
+            : {}),
+        },
       });
       setSavedDoc(created);
       setReminderDays(created.reminders?.days || [30, 7, 2]);
@@ -453,6 +476,19 @@ export default function OcrReviewScreen({ navigation, route }) {
             <Ionicons name="add-circle-outline" size={18} color={theme.colors.primaryBlue} />
             <AppText size="sm" weight="semibold" color="brand">Add Folder</AppText>
           </Pressable>
+        </View>
+
+        <View style={styles.folderSection}>
+          <AppText size="sm" weight="medium" color="primary" style={styles.folderLabel}>Document belongs to</AppText>
+          <AppText size="xs" color="secondary">This helps compare only records for the same person. You can assign an unclear record later.</AppText>
+          <View style={styles.chipsRow}>
+            {IDENTITY_RELATIONS.map(([id, label]) => (
+              <Pressable key={id} onPress={() => { setIdentityRelation(id); setIdentityPersonId('new'); }} style={[styles.chip, identityRelation === id && styles.chipActive]}>
+                <AppText size="xs" weight="medium" color={identityRelation === id ? 'inverse' : 'secondary'}>{label}</AppText>
+              </Pressable>
+            ))}
+          </View>
+          <IdentityPersonPicker token={token} relation={identityRelation} value={identityPersonId} onChange={setIdentityPersonId} />
         </View>
 
         {fields.map((field) => (

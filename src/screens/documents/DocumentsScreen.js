@@ -595,6 +595,22 @@ export default function DocumentsScreen({ navigation }) {
         </AppText>
       </Pressable>
 
+      <Pressable
+        onPress={() => navigation.navigate('FamilyGroup')}
+        style={({ pressed }) => [styles.familyGroupShortcut, pressed && styles.familyGroupShortcutPressed]}
+        accessibilityRole="button"
+        accessibilityLabel="Open Family Group"
+      >
+        <View style={styles.familyGroupIcon}>
+          <Ionicons name="people-outline" size={19} color={theme.colors.primaryBlue} />
+        </View>
+        <View style={styles.familyGroupCopy}>
+          <AppText size="sm" weight="bold" color="navy">Family Group</AppText>
+          <AppText size="xs" color="secondary">Manage invitations and shared papers</AppText>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={theme.colors.primaryBlue} />
+      </Pressable>
+
       {/* 4. Folders Grid / List */}
       {filteredFolders.length > 0 ? (
         <View style={styles.foldersSection}>
@@ -752,6 +768,24 @@ export default function DocumentsScreen({ navigation }) {
                 size={15}
                 color={theme.colors.primaryBlue}
               />
+            </View>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigation.navigate('Consistency')}
+            style={({ pressed }) => [styles.graphCard, pressed && styles.graphCardPressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Open document consistency analysis"
+          >
+            <View style={styles.graphIconBox}>
+              <Ionicons name="shield-checkmark-outline" size={18} color={theme.colors.primaryBlue} />
+            </View>
+            <View style={styles.graphTextWrap}>
+              <AppText size="sm" weight="bold" color="navy">Document Consistency</AppText>
+              <AppText size="xs" color="secondary" numberOfLines={1}>Review mismatches and missing details</AppText>
+            </View>
+            <View style={styles.graphChevron}>
+              <Ionicons name="chevron-forward" size={15} color={theme.colors.primaryBlue} />
             </View>
           </Pressable>
 
@@ -1247,6 +1281,32 @@ const styles = StyleSheet.create({
     backgroundColor: '#DCE7FF',
     borderColor: theme.colors.primaryBlue,
     transform: [{ scale: 0.985 }],
+  },
+  familyGroupShortcut: {
+    minHeight: 62,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    paddingHorizontal: 13,
+    marginBottom: 18,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#C7D8FE',
+    backgroundColor: '#F2F6FF',
+  },
+  familyGroupShortcutPressed: {
+    opacity: 0.82,
+  },
+  familyGroupIcon: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 11,
+    backgroundColor: theme.colors.white,
+  },
+  familyGroupCopy: {
+    flex: 1,
   },
   createFolderIconBadge: {
     width: 22,

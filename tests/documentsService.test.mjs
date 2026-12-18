@@ -4,6 +4,7 @@ import {
   mapBackendDocument,
   mapBackendFolder,
   fetchDocumentsAndFolders,
+  fetchDocumentById,
   fetchFoldersList,
   createFolder,
   renameFolder,
@@ -134,6 +135,21 @@ describe('documents API flows', () => {
   test('fetchDocumentsAndFolders requires a token', async () => {
     await assert.rejects(() => fetchDocumentsAndFolders(''), (err) => err instanceof ApiError && err.status === 401);
     await assert.rejects(() => fetchFoldersList(null), (err) => err instanceof ApiError && err.status === 401);
+  });
+
+  test('fetchDocumentById preserves shared read-only metadata without a file URL', async () => {
+    fetchMock = mockFetch({
+      'GET /api/documents/shared-1': jsonResponse(200, {
+        document: makeRawDoc({ _id: 'shared-1', title: 'Passport', fileUrl: null, sharedReadOnly: true, sharedBy: 'Asha' }),
+      }),
+    });
+    const document = await fetchDocumentById('tok', 'shared-1', 'Shared folder');
+    assert.equal(document.id, 'shared-1');
+    assert.equal(document.name, 'Passport');
+    assert.equal(document.folderName, 'Shared folder');
+    assert.equal(document.sharedReadOnly, true);
+    assert.equal(document.sharedBy, 'Asha');
+    assert.equal(document.fileUrl, null);
   });
 
   test('fetchDocumentsAndFolders joins folders and docs', async () => {

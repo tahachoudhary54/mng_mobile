@@ -45,7 +45,7 @@ describe('ui constants', () => {
   });
 
   test('notification, asset, billing, assistant and onboarding constants are well formed', () => {
-    assert.deepEqual(NOTIFICATION_FILTERS, ['All', 'Unread', 'Reminders', 'Updates']);
+    assert.deepEqual(NOTIFICATION_FILTERS, ['All', 'Unread', 'Reminders', 'Family', 'Updates']);
     assert.deepEqual(REMINDER_DAY_OPTIONS.map((o) => o.days), [30, 7, 2]);
     assert.equal(ASSET_CATEGORIES[0], 'All');
     assert.deepEqual(INVOICE_FILTERS, ['All', 'Paid', 'Pending', 'Failed']);

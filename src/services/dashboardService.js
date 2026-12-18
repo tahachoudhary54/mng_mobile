@@ -81,6 +81,14 @@ function formatExtractedFieldsList(fields) {
   return entries;
 }
 
+function computeDocumentStatus(doc) {
+  if (doc.status === 'archived') return 'Archived';
+  const diff = getDaysUntil(doc.expiryDate);
+  if (diff !== null && diff < 0) return 'Expired';
+  if (diff !== null && diff <= 30) return 'Expiring Soon';
+  return 'Active';
+}
+
 export function mapBackendDocument(doc, folderMap) {
   const id = String(doc._id || doc.id);
   const folderId = String(doc.folderId || '');
@@ -94,7 +102,7 @@ export function mapBackendDocument(doc, folderMap) {
     folderId,
     name: doc.title || 'Untitled Document',
     category: doc.docType || 'Other',
-    status: doc.status === 'archived' ? 'Archived' : 'Active',
+    status: computeDocumentStatus(doc),
     folderName: folderMap.get(folderId) || 'Personal Folder',
     addedLabel: doc.createdAt ? formatReadableDate(doc.createdAt) : 'Recently added',
     expiryDate: doc.expiryDate ? String(doc.expiryDate).slice(0, 10) : null,

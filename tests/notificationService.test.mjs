@@ -116,6 +116,20 @@ describe('fetchNotifications', () => {
     assert.deepEqual(await fetchNotifications('tok'), []);
   });
 
+  test('maps family invitations for the dedicated Notifications filter', async () => {
+    fetchMock = mockFetch({
+      'GET /api/notifications': jsonResponse(200, {
+        familyInvitations: [{ id: 'group-1', groupName: 'The Choudharys', inviterName: 'Taha', invitedAt: '2026-12-17T10:00:00.000Z' }],
+      }),
+    });
+    const items = await fetchNotifications('tok');
+    assert.equal(items.length, 1);
+    assert.equal(items[0].category, 'Family');
+    assert.equal(items[0].type, 'Family Invitation');
+    assert.equal(items[0].familyGroupId, 'group-1');
+    assert.match(items[0].description, /Taha invited you/);
+  });
+
   test('puts undated reminders last and avoids NaN descriptions', async () => {
     fetchMock = mockFetch({
       'GET /api/notifications': jsonResponse(200, {

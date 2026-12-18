@@ -24,6 +24,7 @@ import { useAuth } from '../../context/AuthContext';
 import { NOTIFICATION_FILTERS } from '../../constants/notificationsConfig';
 import { fetchDocumentsAndFolders } from '../../services/documentsService';
 import { fetchNotifications } from '../../services/notificationService';
+import { apiRequest } from '../../services/apiClient';
 import {
   getNotificationLocalState,
   saveNotificationLocalState,
@@ -45,6 +46,17 @@ function getDayBucket(sortTime) {
 }
 
 function getPriorityVisual(item) {
+  if (item.category === 'Family') {
+    return {
+      icon: 'people-outline',
+      iconColor: theme.colors.primaryBlue,
+      iconBg: theme.colors.lightBlue,
+      badgeLabel: 'Invitation',
+      badgeBg: theme.colors.lightBlue,
+      badgeText: theme.colors.primaryBlue,
+      borderColor: '#C7D8FE',
+    };
+  }
   if (item.category === 'Reminders' && item.priority === 'urgent') {
     return {
       icon: 'alert-circle-outline',
@@ -169,16 +181,19 @@ export default function NotificationsScreen({ navigation }) {
   const counts = useMemo(() => {
     let unread = 0;
     let reminders = 0;
+    let family = 0;
     let updates = 0;
     for (const item of visibleNotifications) {
       if (!readSet.has(item.id)) unread += 1;
       if (item.category === 'Reminders') reminders += 1;
+      if (item.category === 'Family') family += 1;
       if (item.category === 'Updates') updates += 1;
     }
     return {
       All: visibleNotifications.length,
       Unread: unread,
       Reminders: reminders,
+      Family: family,
       Updates: updates,
     };
   }, [visibleNotifications, readSet]);
@@ -279,6 +294,21 @@ export default function NotificationsScreen({ navigation }) {
       );
     } finally {
       openingDocRef.current = false;
+    }
+  };
+
+  const respondToFamilyInvitation = async (item, accepted) => {
+    if (!item?.familyGroupId || !token) return;
+    try {
+      await apiRequest(`/api/family/invitations/${item.familyGroupId}/respond`, {
+        method: 'POST', token, body: { accepted },
+      });
+      setSelectedNotification(null);
+      Alert.alert('Family Group', accepted ? 'You joined the family group.' : 'Invitation declined.');
+      await loadNotifications({ isRefresh: true });
+    } catch (err) {
+      if (err?.status === 401 || err?.status === 403) logout?.();
+      else Alert.alert('Could not respond to invitation', err?.message || 'Please try again.');
     }
   };
 
@@ -732,6 +762,10 @@ export default function NotificationsScreen({ navigation }) {
             </AppText>
 
             <View style={styles.modalActions}>
+              {selectedNotification?.familyGroupId ? <>
+                <SecondaryButton title="Decline" onPress={() => respondToFamilyInvitation(selectedNotification, false)} style={styles.modalBtn} />
+                <PrimaryButton title="Accept invitation" onPress={() => respondToFamilyInvitation(selectedNotification, true)} style={styles.modalBtn} />
+              </> : <>
               <SecondaryButton
                 title="Dismiss"
                 onPress={() => dismissNotification(selectedNotification?.id)}
@@ -752,6 +786,7 @@ export default function NotificationsScreen({ navigation }) {
                   style={styles.modalBtn}
                 />
               )}
+              </>}
             </View>
           </Pressable>
         </Pressable>

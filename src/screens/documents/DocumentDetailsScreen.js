@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import IdentityPersonPicker from '../../components/documents/IdentityPersonPicker';
 import {
   AppCard,
   AppText,
@@ -29,6 +30,11 @@ import { theme } from '../../theme';
 
 const EDITABLE_STANDARD_FIELDS = [
   { key: 'fullName', label: 'Full Name', placeholder: 'Holder name' },
+  { key: 'fatherName', label: "Father's Name", placeholder: "Father's name" },
+  { key: 'motherName', label: "Mother's Name", placeholder: "Mother's name" },
+  { key: 'mobileNumber', label: 'Mobile Number', placeholder: 'Mobile number' },
+  { key: 'email', label: 'Email', placeholder: 'Email address' },
+  { key: 'gender', label: 'Gender', placeholder: 'Gender' },
   { key: 'documentNumber', label: 'Document Number', placeholder: 'ID or policy number' },
   { key: 'vehicleNumber', label: 'Vehicle Number', placeholder: 'Registration number' },
   { key: 'dateOfBirth', label: 'Date of Birth (YYYY-MM-DD)', placeholder: 'YYYY-MM-DD' },
@@ -61,6 +67,8 @@ export default function DocumentDetailsScreen({ navigation, route }) {
   const [editExpiryDate, setEditExpiryDate] = useState(initialDoc.expiryDate || '');
   const [showExpiryInput, setShowExpiryInput] = useState(Boolean(initialDoc.expiryDate));
   const [editFields, setEditFields] = useState([]);
+  const [identityRelation, setIdentityRelation] = useState('unknown');
+  const [identityPersonId, setIdentityPersonId] = useState('new');
   const [addingCustom, setAddingCustom] = useState(false);
   const [customName, setCustomName] = useState('');
   const [customValue, setCustomValue] = useState('');
@@ -114,6 +122,8 @@ export default function DocumentDetailsScreen({ navigation, route }) {
     }
 
     setEditTitle(doc.name || '');
+    setIdentityRelation(doc.identityGroup?.relation || 'unknown');
+    setIdentityPersonId(doc.identityGroup?.personId ? String(doc.identityGroup.personId) : 'new');
     setEditExpiryDate(doc.expiryDate || '');
     setShowExpiryInput(Boolean(doc.expiryDate));
     setEditFields(initialFields);
@@ -204,6 +214,13 @@ export default function DocumentDetailsScreen({ navigation, route }) {
           title: trimmedTitle,
           expiryDate: trimmedExpiry || null,
           extractedFields: nextExtracted,
+          identityGroup: identityRelation === 'unknown'
+            ? { relation: 'unknown' }
+              : ['brother', 'sister', 'other'].includes(identityRelation)
+                ? identityPersonId === 'new'
+                  ? { relation: identityRelation, createPerson: true }
+                  : { relation: identityRelation, personId: identityPersonId }
+              : { relation: identityRelation },
         },
         folderMap
       );
@@ -356,6 +373,11 @@ export default function DocumentDetailsScreen({ navigation, route }) {
         </AppText>
       </View>
 
+      {doc.sharedReadOnly ? <AppCard style={styles.sectionCard}>
+        <AppText size="sm" weight="semibold" color="navy">Shared with you by {doc.sharedBy || 'a family member'}</AppText>
+        <AppText size="xs" color="secondary">View-only access. The original paper remains in its owner’s account.</AppText>
+      </AppCard> : null}
+
       {/* Document Preview */}
       <AppCard style={styles.previewCard}>
         {doc.fileUrl && doc.fileType === 'IMAGE' ? (
@@ -444,7 +466,7 @@ export default function DocumentDetailsScreen({ navigation, route }) {
       ) : null}
 
       {/* Available Actions */}
-      <View style={styles.actionsSection}>
+      {!doc.sharedReadOnly ? <View style={styles.actionsSection}>
         {!isArchived && isWarrantyEligibleDocument(doc) ? (
           <PrimaryButton
             title="Start Warranty Claim"
@@ -475,7 +497,7 @@ export default function DocumentDetailsScreen({ navigation, route }) {
           disabled={deleting}
           textStyle={styles.deleteText}
         />
-      </View>
+      </View> : null}
 
       {/* Edit Modal */}
       <Modal
@@ -499,6 +521,19 @@ export default function DocumentDetailsScreen({ navigation, route }) {
                 onChangeText={setEditTitle}
                 placeholder="Document title"
               />
+
+              <AppText size="sm" weight="semibold" color="navy" style={styles.modalTitle}>Document belongs to</AppText>
+              <View style={styles.identityChoices}>
+                {[
+                  ['unknown', 'Ask later'], ['self', 'Self'], ['father', 'Father'], ['mother', 'Mother'],
+                  ['brother', 'Brother'], ['sister', 'Sister'], ['other', 'Other'],
+                ].map(([id, label]) => (
+                  <Pressable key={id} onPress={() => { setIdentityRelation(id); if (doc.identityGroup?.relation !== id) setIdentityPersonId('new'); }} style={[styles.identityChoice, identityRelation === id && styles.identityChoiceSelected]}>
+                    <AppText size="xs" weight="semibold" color={identityRelation === id ? 'brand' : 'secondary'}>{label}</AppText>
+                  </Pressable>
+                ))}
+              </View>
+              <IdentityPersonPicker token={token} relation={identityRelation} value={identityPersonId} onChange={setIdentityPersonId} />
 
               {showExpiryInput ? (
                 <View style={styles.editFieldRow}>
@@ -809,6 +844,24 @@ const styles = StyleSheet.create({
   },
   editFieldWrap: {
     flex: 1,
+  },
+  identityChoices: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: theme.spacing.md,
+  },
+  identityChoice: {
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.borderRadius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    backgroundColor: theme.colors.white,
+  },
+  identityChoiceSelected: {
+    borderColor: theme.colors.primaryBlue,
+    backgroundColor: theme.colors.lightBlue,
   },
   removeBtn: {
     marginTop: 28,

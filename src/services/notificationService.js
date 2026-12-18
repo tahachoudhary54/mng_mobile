@@ -44,6 +44,10 @@ function buildExpiryDescription(item) {
   if (daysLeft === 1) {
     return `Expires tomorrow (${expiryLabel}).`;
   }
+  if (daysLeft < 0) {
+    const overdue = Math.abs(daysLeft);
+    return `Expired ${overdue} day${overdue === 1 ? '' : 's'} ago (${expiryLabel}). Renew or archive this record.`;
+  }
   return `Expires in ${daysLeft} days (${expiryLabel}).`;
 }
 
@@ -153,10 +157,34 @@ export async function fetchNotifications(token) {
     });
   }
 
+  const familyInvitations = Array.isArray(data?.familyInvitations)
+    ? data.familyInvitations
+    : [];
+  for (const invitation of familyInvitations) {
+    const id = `family-invite-${invitation.id}`;
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+    const sortTime = Date.parse(invitation.invitedAt || '') || 0;
+    items.push({
+      id,
+      title: `Invitation to ${invitation.groupName || 'a family group'}`,
+      description: `${invitation.inviterName || 'A MngWell member'} invited you to join their family group. Review the invitation to accept or decline.`,
+      category: 'Family',
+      type: 'Family Invitation',
+      priority: 'normal',
+      date: formatDateLabel(invitation.invitedAt) || '',
+      sortTime,
+      documentId: null,
+      familyGroupId: String(invitation.id),
+    });
+  }
+
   items.sort((a, b) => {
+    const categoryRank = { Reminders: 0, Family: 1, Updates: 2 };
+    const categoryOrder = (categoryRank[a.category] ?? 3) - (categoryRank[b.category] ?? 3);
+    if (categoryOrder !== 0 && a.category !== b.category) return categoryOrder;
     const aIsReminder = a.category === 'Reminders';
     const bIsReminder = b.category === 'Reminders';
-    if (aIsReminder !== bIsReminder) return aIsReminder ? -1 : 1;
 
     const aTime = aIsReminder ? a.sortTime || Number.MAX_SAFE_INTEGER : a.sortTime;
     const bTime = bIsReminder ? b.sortTime || Number.MAX_SAFE_INTEGER : b.sortTime;

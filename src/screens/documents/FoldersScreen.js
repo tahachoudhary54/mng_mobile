@@ -175,6 +175,15 @@ export default function FoldersScreen({ navigation, route }) {
           </AppText>
         </View>
         <Pressable
+          onPress={() => navigation.navigate('FamilyGroup')}
+          style={styles.familyButton}
+          accessibilityRole="button"
+          accessibilityLabel="Open Family Group"
+        >
+          <Ionicons name="people-outline" size={17} color={theme.colors.primaryBlue} />
+          <AppText size="xs" weight="semibold" color="primary">Family</AppText>
+        </Pressable>
+        <Pressable
           onPress={openCreateModal}
           style={styles.addButton}
           accessibilityRole="button"
@@ -340,6 +349,18 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: theme.borderRadius.full,
     backgroundColor: theme.colors.primaryBlue,
+    justifyContent: 'center',
+  },
+  familyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: theme.spacing.sm,
+    height: 38,
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: theme.colors.white,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
     justifyContent: 'center',
   },
   folderCard: {
